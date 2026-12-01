@@ -18,7 +18,7 @@ Inspired by [`stawen/okovision` · `evol/evolution`](https://github.com/stawen/o
 - Service `okoha.recalculate_today`
 - Cumulative ledger + **FIFO pellet pricing** (same model as [okovision-ha-api §4](https://github.com/nicouchot/okovision-ha-api/tree/master#4-donn%C3%A9es-cumulatives-et-prix-du-pellet-fifo)): `cumul_kg/kwh/cycles/cost`, `prix_kg`, `prix_kwh`, `coût jour`
 - Services `okoha.add_pellet_delivery` / `okoha.clear_pellet_deliveries` (`price_eur` = total invoice)
-- **Diagnostics & Predictive Warnings** (FR, inspired by [oekofen-pellematic-compact](https://github.com/dominikamann/oekofen-pellematic-compact#-diagnostics--predictive-warnings)): cycles courts, entretien dû (1800 h / 1 an), départ trop bas, sonde ext. au soleil, défaut / message chaudière — `sensor.okoha_diagnostic`, `binary_sensor.okoha_probleme_diagnostic`, service `okoha.maintenance_done`
+- **Diagnostics & Predictive Warnings** (FR, inspired by [oekofen-pellematic-compact](https://github.com/dominikamann/oekofen-pellematic-compact#-diagnostics--predictive-warnings)): cycles courts, entretien dû (1800 h / 1 an), départ trop bas, sonde ext. au soleil, défaut / message chaudière — `sensor.okoha_diagnostic`, `binary_sensor.okoha_probleme_diagnostic`, `sensor.okoha_demarrages_jour`, `sensor.okoha_minutes_cycle`, `sensor.okoha_heures_depuis_entretien`, service `okoha.maintenance_done`
 
 Pellet mass is **estimated** as `burner hours × kg/h` (calibrate `kg/h`). Flame / feed-screw are not available on the Modbus map used here. Fouling via flue-gas fan is **not** available on this Modbus map (skipped).
 
