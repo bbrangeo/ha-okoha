@@ -1,0 +1,223 @@
+# Example Modbus TCP map for Ökofen (Home Automation interface).
+# Copy to /config/modbus.yaml and set host to your boiler IP.
+# In configuration.yaml:  modbus: !include modbus.yaml
+# Entity unique_ids match OkoHA defaults (sensor.okofen_*).
+
+- name: okofen
+  type: tcp
+  host: 192.168.1.XX  # boiler Touch / Modbus IP
+  port: 502
+  delay: 2
+  timeout: 5
+  retries: 3
+  message_wait_milliseconds: 800
+  sensors:
+    # ---------- Système ----------
+    - name: "Okofen T extérieure"
+      unique_id: okofen_t_exterieure
+      slave: 1
+      address: 2
+      input_type: holding
+      data_type: int16
+      scale: 0.1
+      precision: 1
+      unit_of_measurement: "°C"
+      device_class: temperature
+      state_class: measurement
+      scan_interval: 60
+    - name: "Okofen mode installation"
+      unique_id: okofen_mode_installation
+      slave: 1
+      address: 3
+      input_type: holding
+      data_type: int16
+      scan_interval: 300
+    - name: "Okofen erreur 1"
+      unique_id: okofen_erreur_1
+      slave: 1
+      address: 5
+      input_type: holding
+      data_type: int16
+      scan_interval: 120
+
+    # ---------- Chaudière ----------
+    - name: "Okofen mode chaudière FA"
+      unique_id: okofen_mode_chaudiere_fa
+      slave: 1
+      address: 101
+      input_type: holding
+      data_type: int16
+      scan_interval: 60
+    - name: "Okofen T chaudière"
+      unique_id: okofen_t_chaudiere
+      slave: 1
+      address: 102
+      input_type: holding
+      data_type: int16
+      scale: 0.1
+      precision: 1
+      unit_of_measurement: "°C"
+      device_class: temperature
+      state_class: measurement
+      scan_interval: 60
+    - name: "Okofen consigne chaudière"
+      unique_id: okofen_consigne_chaudiere
+      slave: 1
+      address: 103
+      input_type: holding
+      data_type: int16
+      scale: 0.1
+      precision: 1
+      unit_of_measurement: "°C"
+      device_class: temperature
+      scan_interval: 60
+    - name: "Okofen modulation"
+      unique_id: okofen_modulation
+      slave: 1
+      address: 104
+      input_type: holding
+      data_type: int16
+      unit_of_measurement: "%"
+      state_class: measurement
+      scan_interval: 60
+    - name: "Okofen état chaudière code"
+      unique_id: okofen_etat_chaudiere_code
+      slave: 1
+      address: 105
+      input_type: holding
+      data_type: int16
+      scan_interval: 60
+    - name: "Okofen heures brûleur"
+      unique_id: okofen_heures_bruleur
+      slave: 1
+      address: 106
+      input_type: holding
+      data_type: uint16
+      unit_of_measurement: "h"
+      state_class: total_increasing
+      scan_interval: 600
+    - name: "Okofen démarrages brûleur"
+      unique_id: okofen_demarrages_bruleur
+      slave: 1
+      address: 107
+      input_type: holding
+      data_type: uint16
+      state_class: total_increasing
+      scan_interval: 600
+
+    # ---------- Circuit de chauffage 1 ----------
+    - name: "Okofen circuit 1 état"
+      unique_id: okofen_circuit_1_etat
+      slave: 1
+      address: 15
+      input_type: holding
+      data_type: int16
+      scan_interval: 60
+    - name: "Okofen circuit 1 mode"
+      unique_id: okofen_circuit_1_mode
+      slave: 1
+      address: 11
+      input_type: holding
+      data_type: int16
+      scan_interval: 60
+    - name: "Okofen circuit 1 consigne confort"
+      unique_id: okofen_circuit_1_consigne_confort
+      slave: 1
+      address: 12
+      input_type: holding
+      data_type: int16
+      scale: 0.1
+      precision: 1
+      unit_of_measurement: "°C"
+      device_class: temperature
+      scan_interval: 300
+    - name: "Okofen circuit 1 consigne réduit"
+      unique_id: okofen_circuit_1_consigne_reduit
+      slave: 1
+      address: 13
+      input_type: holding
+      data_type: int16
+      scale: 0.1
+      precision: 1
+      unit_of_measurement: "°C"
+      device_class: temperature
+      scan_interval: 300
+    - name: "Okofen circuit 1 consigne ambiante"
+      unique_id: okofen_circuit_1_consigne_ambiante
+      slave: 1
+      address: 19
+      input_type: holding
+      data_type: int16
+      scale: 0.1
+      precision: 1
+      unit_of_measurement: "°C"
+      device_class: temperature
+      scan_interval: 60
+    - name: "Okofen circuit 1 T ambiante"
+      unique_id: okofen_circuit_1_t_ambiante
+      slave: 1
+      address: 20
+      input_type: holding
+      data_type: int16
+      scale: 0.1
+      precision: 1
+      unit_of_measurement: "°C"
+      device_class: temperature
+      state_class: measurement
+      scan_interval: 60
+    - name: "Okofen circuit 1 consigne départ"
+      unique_id: okofen_circuit_1_consigne_depart
+      slave: 1
+      address: 21
+      input_type: holding
+      data_type: int16
+      scale: 0.1
+      precision: 1
+      unit_of_measurement: "°C"
+      device_class: temperature
+      scan_interval: 60
+    - name: "Okofen circuit 1 T départ"
+      unique_id: okofen_circuit_1_t_depart
+      slave: 1
+      address: 22
+      input_type: holding
+      data_type: int16
+      scale: 0.1
+      precision: 1
+      unit_of_measurement: "°C"
+      device_class: temperature
+      state_class: measurement
+      scan_interval: 60
+
+    # ---------- Eau chaude sanitaire ----------
+    - name: "Okofen ECS consigne"
+      unique_id: okofen_ecs_consigne
+      slave: 1
+      address: 54
+      input_type: holding
+      data_type: int16
+      scale: 0.1
+      precision: 1
+      unit_of_measurement: "°C"
+      device_class: temperature
+      scan_interval: 300
+    - name: "Okofen ECS consigne actuelle"
+      unique_id: okofen_ecs_consigne_actuelle
+      slave: 1
+      address: 62
+      input_type: holding
+      data_type: int16
+      scale: 0.1
+      precision: 1
+      unit_of_measurement: "°C"
+      device_class: temperature
+      scan_interval: 120
+
+  binary_sensors:
+    - name: "Okofen circuit 1 pompe"
+      unique_id: okofen_circuit_1_pompe
+      slave: 1
+      address: 23
+      input_type: holding
+      device_class: running
+      scan_interval: 120

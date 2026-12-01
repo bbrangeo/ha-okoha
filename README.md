@@ -37,6 +37,9 @@ Modbus `FA State` / `pe1.L_state` (HomeAutomation V2.08): codes **13–99 = Off/
 4. **Settings → Devices & services → Add integration → OkoHA**
 5. Map Modbus sensors (defaults: `sensor.okofen_*`)
 
+Example Modbus map used with OkoHA: [`examples/modbus.yaml`](examples/modbus.yaml)  
+(`modbus: !include modbus.yaml` in `configuration.yaml`, set `host` to your boiler).
+
 ### Manual
 
 Copy `custom_components/okoha` (and optionally `okoha_card` → `/config/www/`) then restart and add the integration.
