@@ -12,20 +12,23 @@ Visual language for Lovelace cards: see [`DESIGN.md`](DESIGN.md).
 
 ## Features
 
-| Area | What you get |
-|------|----------------|
-| **Today / cumul** | Status, cycles, burner hours, pellets, kWh, DJU, g/DJU/m², Text min/max, useful power |
-| **FIFO pricing** | Deliveries → `prix_kg`, `prix_kwh`, `coût jour`, `cumul_cout` ([okovision-ha-api §4](https://github.com/nicouchot/okovision-ha-api/tree/master#4-donn%C3%A9es-cumulatives-et-prix-du-pellet-fifo)) |
-| **Diagnostics (FR)** | Short cycles, maintenance due, low flow, outdoor sun bias, boiler fault/message |
-| **Drift (River)** | Index 0–100, OnlineOLS + DJU, HST, closed-day anomaly, 7/14 d forecast |
-| **Dual mode** | Modbus KPIs + JSON `L_statetext` / pump fallback (`…_pompe_dual`) |
-| **Cards** | `okoha-card`, `okoha-delivery-card`, `okoha-diagnosis-card`, `okoha-drift-card` |
+**Today & cumul** — From midnight, OkoHA tracks burner hours/starts deltas, estimates pellets and useful kWh, computes DJU from outdoor min/max, intensity (g/DJU/m²), and useful power from modulation. Cumulatives (`cumul_kg`, `cumul_kwh`, `cumul_cycles`, `cumul_cout`) persist across days; yesterday is snapshotted at local midnight.
 
-Pellet mass is **estimated** as `Δ burner hours × kg/h`. Flame / feed-screw fouling are not on the Modbus map used here.
+**FIFO pellet pricing** — Register deliveries (`day`, `quantity_kg`, `price_eur` = invoice total). Active lot price follows cumulative consumption ([okovision-ha-api §4](https://github.com/nicouchot/okovision-ha-api/tree/master#4-donn%C3%A9es-cumulatives-et-prix-du-pellet-fifo)): `prix_kg`, `prix_kwh`, daily cost. Card: `okoha-delivery-card`.
+
+**Diagnostics (FR)** — Predictive checks inspired by pellematic-compact: short cycles, maintenance due (1800 h / 1 year), flow too low vs setpoint while pump is on, outdoor sensor sun bias, boiler fault (code 11) / error text. Service `okoha.maintenance_done`. Card: `okoha-diagnosis-card`.
+
+**Drift (River)** — Online ML index 0–100 (OnlineOLS + DJU, fixed HST keys, quantile at day close). Anomaly status is based on the **previous closed day**; 7/14-day forecast on `okoha-drift-card`. Service `okoha.reset_drift_reference`.
+
+**Dual mode** — Modbus remains the KPI source. Optional JSON Touch supplies readable status (`L_statetext`), flame temp, etc. Circuit pump can fall back via `binary_sensor.okofen_circuit_1_pompe_dual` when Modbus flaps.
+
+**Lovelace** — `okoha-card` (today/cumul/FIFO view), delivery, diagnosis, drift. Design tokens: [`DESIGN.md`](DESIGN.md).
+
+Pellet mass is **estimated** as `Δ burner hours × kg/h` (calibrate kg/h). Flame / feed-screw fouling are not on this Modbus map.
 
 ### Boiler FA status
 
-Modbus `FA State` / `pe1.L_state` (HomeAutomation V2.08): codes **13–99 = Off/standby**. OkoHA maps **99 → Attente** and prefers JSON `sensor.pellematic_json_pellematic_1_l_statetext` when present.
+Modbus `FA State` / `pe1.L_state` (V2.08): codes **13–99 = Off/standby**. OkoHA shows **99 → Attente** and prefers JSON `…_l_statetext` when dual mode is on.
 
 ## Install
 
