@@ -54,7 +54,7 @@ from .const import (
 )
 
 _LOGGER = logging.getLogger(__name__)
-STORAGE_VERSION = 2
+STORAGE_VERSION = 1  # additive JSON ledger; keep 1 to avoid Store migrate hook
 
 
 @dataclass
