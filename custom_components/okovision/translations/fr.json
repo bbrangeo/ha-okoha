@@ -1,0 +1,64 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "OkoVision",
+        "description": "Sélectionnez les entités Ökofen (Modbus) pour calculer les KPIs type Okovision.",
+        "data": {
+          "name": "Nom",
+          "burner_hours_entity": "Heures brûleur",
+          "burner_starts_entity": "Démarrages brûleur",
+          "outdoor_temp_entity": "Température extérieure",
+          "modulation_entity": "Modulation %",
+          "boiler_state_entity": "Code état chaudière",
+          "scan_interval": "Intervalle (s)"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Cette instance OkoVision est déjà configurée"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Calibration",
+        "data": {
+          "pci_kwh_kg": "PCI (kWh/kg)",
+          "efficiency_pct": "Rendement (%)",
+          "tref_c": "Tref DJU (°C)",
+          "surface_m2": "Surface chauffée (m²)",
+          "kg_per_hour": "kg/h brûleur (calibration)",
+          "nominal_kw": "Puissance nominale (kW)",
+          "scan_interval": "Intervalle (s)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status_text": { "name": "Statut chaudière" },
+      "power_kw": { "name": "Puissance utile" },
+      "hours_today": { "name": "Heures brûleur jour" },
+      "cycles_today": { "name": "Cycles jour" },
+      "pellets_kg_today": { "name": "Pellets jour" },
+      "energy_kwh_today": { "name": "Énergie jour" },
+      "dju_today": { "name": "DJU jour" },
+      "g_per_dju_m2": { "name": "g/DJU/m²" },
+      "text_min_today": { "name": "Text min jour" },
+      "text_max_today": { "name": "Text max jour" },
+      "pellets_kg_yesterday": { "name": "Pellets hier" },
+      "energy_kwh_yesterday": { "name": "Énergie hier" },
+      "cycles_yesterday": { "name": "Cycles hier" },
+      "dju_yesterday": { "name": "DJU hier" }
+    },
+    "number": {
+      "pci": { "name": "PCI pellet" },
+      "efficiency": { "name": "Rendement" },
+      "tref": { "name": "Tref DJU" },
+      "surface": { "name": "Surface chauffée" },
+      "kg_per_hour": { "name": "kg/h brûleur" },
+      "nominal_kw": { "name": "Puissance nominale" }
+    }
+  }
+}

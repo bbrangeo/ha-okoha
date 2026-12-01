@@ -1,0 +1,10 @@
+recalculate_today:
+  name: Recalculate today
+  description: Re-anchor today's burner counters and Text min/max from current values (zeros today's deltas).
+  fields:
+    entry_id:
+      name: Config entry id
+      description: Optional. If omitted, all OkoVision instances are recalculated.
+      required: false
+      selector:
+        text:

@@ -1,0 +1,13 @@
+{
+  "domain": "okovision",
+  "name": "OkoVision",
+  "codeowners": ["@bbrangeo"],
+  "config_flow": true,
+  "documentation": "https://github.com/bbrangeo/ha-okovision",
+  "integration_type": "device",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/bbrangeo/ha-okovision/issues",
+  "quality_scale": "bronze",
+  "requirements": [],
+  "version": "0.1.0"
+}

@@ -1,0 +1,200 @@
+"""OkoVision KPI sensors."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
+
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorEntityDescription,
+    SensorStateClass,
+)
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import (
+    UnitOfEnergy,
+    UnitOfMass,
+    UnitOfPower,
+    UnitOfTemperature,
+    UnitOfTime,
+)
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
+
+from .const import CONF_NAME, DATA_COORDINATOR, DEVICE_MANUFACTURER, DEVICE_MODEL, DOMAIN
+from .coordinator import OkovisionCoordinator, OkovisionData
+
+
+@dataclass(frozen=True, kw_only=True)
+class OkovisionSensorDescription(SensorEntityDescription):
+    """Sensor description with value extractor."""
+
+    value_fn: Callable[[OkovisionData], Any]
+    last_reset_fn: Callable[[OkovisionData], datetime | None] | None = None
+
+
+SENSORS: tuple[OkovisionSensorDescription, ...] = (
+    OkovisionSensorDescription(
+        key="status_text",
+        translation_key="status_text",
+        icon="mdi:state-machine",
+        value_fn=lambda d: d.status_text,
+    ),
+    OkovisionSensorDescription(
+        key="power_kw",
+        translation_key="power_kw",
+        native_unit_of_measurement=UnitOfPower.KILO_WATT,
+        device_class=SensorDeviceClass.POWER,
+        state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:lightning-bolt",
+        value_fn=lambda d: d.power_kw,
+    ),
+    OkovisionSensorDescription(
+        key="hours_today",
+        translation_key="hours_today",
+        native_unit_of_measurement=UnitOfTime.HOURS,
+        state_class=SensorStateClass.TOTAL,
+        icon="mdi:timer-outline",
+        value_fn=lambda d: d.hours_today,
+        last_reset_fn=lambda d: d.last_reset,
+    ),
+    OkovisionSensorDescription(
+        key="cycles_today",
+        translation_key="cycles_today",
+        state_class=SensorStateClass.TOTAL,
+        icon="mdi:sync",
+        value_fn=lambda d: d.cycles_today,
+        last_reset_fn=lambda d: d.last_reset,
+    ),
+    OkovisionSensorDescription(
+        key="pellets_kg_today",
+        translation_key="pellets_kg_today",
+        native_unit_of_measurement=UnitOfMass.KILOGRAMS,
+        device_class=SensorDeviceClass.WEIGHT,
+        state_class=SensorStateClass.TOTAL,
+        icon="mdi:sack",
+        value_fn=lambda d: d.pellets_kg_today,
+        last_reset_fn=lambda d: d.last_reset,
+    ),
+    OkovisionSensorDescription(
+        key="energy_kwh_today",
+        translation_key="energy_kwh_today",
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL,
+        icon="mdi:fire",
+        value_fn=lambda d: d.energy_kwh_today,
+        last_reset_fn=lambda d: d.last_reset,
+    ),
+    OkovisionSensorDescription(
+        key="dju_today",
+        translation_key="dju_today",
+        native_unit_of_measurement="DJU",
+        state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:snowflake-thermometer",
+        value_fn=lambda d: d.dju_today,
+    ),
+    OkovisionSensorDescription(
+        key="g_per_dju_m2",
+        translation_key="g_per_dju_m2",
+        native_unit_of_measurement="g/DJU/m²",
+        state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:home-analytics",
+        value_fn=lambda d: d.g_per_dju_m2,
+    ),
+    OkovisionSensorDescription(
+        key="text_min_today",
+        translation_key="text_min_today",
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda d: d.text_min_today,
+    ),
+    OkovisionSensorDescription(
+        key="text_max_today",
+        translation_key="text_max_today",
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda d: d.text_max_today,
+    ),
+    OkovisionSensorDescription(
+        key="pellets_kg_yesterday",
+        translation_key="pellets_kg_yesterday",
+        native_unit_of_measurement=UnitOfMass.KILOGRAMS,
+        device_class=SensorDeviceClass.WEIGHT,
+        state_class=SensorStateClass.TOTAL,
+        icon="mdi:sack",
+        value_fn=lambda d: d.pellets_kg_yesterday,
+    ),
+    OkovisionSensorDescription(
+        key="energy_kwh_yesterday",
+        translation_key="energy_kwh_yesterday",
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL,
+        icon="mdi:fire",
+        value_fn=lambda d: d.energy_kwh_yesterday,
+    ),
+    OkovisionSensorDescription(
+        key="cycles_yesterday",
+        translation_key="cycles_yesterday",
+        state_class=SensorStateClass.TOTAL,
+        icon="mdi:sync",
+        value_fn=lambda d: d.cycles_yesterday,
+    ),
+    OkovisionSensorDescription(
+        key="dju_yesterday",
+        translation_key="dju_yesterday",
+        native_unit_of_measurement="DJU",
+        state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:snowflake-thermometer",
+        value_fn=lambda d: d.dju_yesterday,
+    ),
+)
+
+
+async def async_setup_entry(
+    hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
+) -> None:
+    coordinator: OkovisionCoordinator = hass.data[DOMAIN][entry.entry_id][DATA_COORDINATOR]
+    async_add_entities(OkovisionSensor(coordinator, entry, desc) for desc in SENSORS)
+
+
+class OkovisionSensor(CoordinatorEntity[OkovisionCoordinator], SensorEntity):
+    """KPI sensor backed by the coordinator."""
+
+    entity_description: OkovisionSensorDescription
+    _attr_has_entity_name = True
+
+    def __init__(
+        self,
+        coordinator: OkovisionCoordinator,
+        entry: ConfigEntry,
+        description: OkovisionSensorDescription,
+    ) -> None:
+        super().__init__(coordinator)
+        self.entity_description = description
+        self._attr_unique_id = f"{entry.entry_id}_{description.key}"
+        name = entry.data.get(CONF_NAME, "OkoVision")
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, entry.entry_id)},
+            name=name,
+            manufacturer=DEVICE_MANUFACTURER,
+            model=DEVICE_MODEL,
+        )
+
+    @property
+    def native_value(self) -> Any:
+        return self.entity_description.value_fn(self.coordinator.data)
+
+    @property
+    def last_reset(self) -> datetime | None:
+        if self.entity_description.last_reset_fn is None:
+            return None
+        return self.entity_description.last_reset_fn(self.coordinator.data)
