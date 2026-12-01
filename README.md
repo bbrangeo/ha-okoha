@@ -16,8 +16,20 @@ Inspired by [`stawen/okovision` · `evol/evolution`](https://github.com/stawen/o
 - Calibration entities: PCI, efficiency, Tref, area, kg/h, nominal power
 - Optional Lovelace card (`custom:okoha-card`)
 - Service `okoha.recalculate_today`
+- Cumulative ledger + **FIFO pellet pricing** (same model as [okovision-ha-api §4](https://github.com/nicouchot/okovision-ha-api/tree/master#4-donn%C3%A9es-cumulatives-et-prix-du-pellet-fifo)): `cumul_kg/kwh/cycles/cost`, `prix_kg`, `prix_kwh`, `coût jour`
+- Services `okoha.add_pellet_delivery` / `okoha.clear_pellet_deliveries` (`price_eur` = total invoice)
 
 Pellet mass is **estimated** as `burner hours × kg/h` (calibrate `kg/h`). Flame / feed-screw are not available on the Modbus map used here.
+
+### FIFO deliveries
+
+```yaml
+service: okoha.add_pellet_delivery
+data:
+  day: "2025-05-23"
+  quantity_kg: 1000
+  price_eur: 300   # total → 0.30 €/kg until 1000 kg consumed
+```
 
 ## Formulas
 

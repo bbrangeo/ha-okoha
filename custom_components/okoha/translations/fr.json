@@ -37,28 +37,89 @@
   },
   "entity": {
     "sensor": {
-      "status_text": { "name": "Statut chaudière" },
-      "power_kw": { "name": "Puissance utile" },
-      "hours_today": { "name": "Heures brûleur jour" },
-      "cycles_today": { "name": "Cycles jour" },
-      "pellets_kg_today": { "name": "Pellets jour" },
-      "energy_kwh_today": { "name": "Énergie jour" },
-      "dju_today": { "name": "DJU jour" },
-      "g_per_dju_m2": { "name": "g/DJU/m²" },
-      "text_min_today": { "name": "Text min jour" },
-      "text_max_today": { "name": "Text max jour" },
-      "pellets_kg_yesterday": { "name": "Pellets hier" },
-      "energy_kwh_yesterday": { "name": "Énergie hier" },
-      "cycles_yesterday": { "name": "Cycles hier" },
-      "dju_yesterday": { "name": "DJU hier" }
+      "status_text": {
+        "name": "Statut chaudière"
+      },
+      "power_kw": {
+        "name": "Puissance utile"
+      },
+      "hours_today": {
+        "name": "Heures brûleur jour"
+      },
+      "cycles_today": {
+        "name": "Cycles jour"
+      },
+      "pellets_kg_today": {
+        "name": "Pellets jour"
+      },
+      "energy_kwh_today": {
+        "name": "Énergie jour"
+      },
+      "dju_today": {
+        "name": "DJU jour"
+      },
+      "g_per_dju_m2": {
+        "name": "g/DJU/m²"
+      },
+      "text_min_today": {
+        "name": "Text min jour"
+      },
+      "text_max_today": {
+        "name": "Text max jour"
+      },
+      "pellets_kg_yesterday": {
+        "name": "Pellets hier"
+      },
+      "energy_kwh_yesterday": {
+        "name": "Énergie hier"
+      },
+      "cycles_yesterday": {
+        "name": "Cycles hier"
+      },
+      "dju_yesterday": {
+        "name": "DJU hier"
+      },
+      "cumul_kg": {
+        "name": "Cumul pellets"
+      },
+      "cumul_kwh": {
+        "name": "Cumul énergie"
+      },
+      "cumul_cycles": {
+        "name": "Cumul cycles"
+      },
+      "cumul_cost_eur": {
+        "name": "Cumul coût"
+      },
+      "price_eur_per_kg": {
+        "name": "Prix pellets"
+      },
+      "price_eur_per_kwh": {
+        "name": "Prix énergie"
+      },
+      "cost_eur_today": {
+        "name": "Coût jour"
+      }
     },
     "number": {
-      "pci": { "name": "PCI pellet" },
-      "efficiency": { "name": "Rendement" },
-      "tref": { "name": "Tref DJU" },
-      "surface": { "name": "Surface chauffée" },
-      "kg_per_hour": { "name": "kg/h brûleur" },
-      "nominal_kw": { "name": "Puissance nominale" }
+      "pci": {
+        "name": "PCI pellet"
+      },
+      "efficiency": {
+        "name": "Rendement"
+      },
+      "tref": {
+        "name": "Tref DJU"
+      },
+      "surface": {
+        "name": "Surface chauffée"
+      },
+      "kg_per_hour": {
+        "name": "kg/h brûleur"
+      },
+      "nominal_kw": {
+        "name": "Puissance nominale"
+      }
     }
   }
 }

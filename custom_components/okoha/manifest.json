@@ -1,7 +1,9 @@
 {
   "domain": "okoha",
   "name": "OkoHA",
-  "codeowners": ["@bbrangeo"],
+  "codeowners": [
+    "@bbrangeo"
+  ],
   "config_flow": true,
   "documentation": "https://github.com/bbrangeo/ha-okoha",
   "integration_type": "device",
@@ -9,5 +11,5 @@
   "issue_tracker": "https://github.com/bbrangeo/ha-okoha/issues",
   "quality_scale": "bronze",
   "requirements": [],
-  "version": "0.1.1"
+  "version": "0.2.0"
 }

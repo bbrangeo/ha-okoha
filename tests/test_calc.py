@@ -48,3 +48,22 @@ def test_intensity():
 def test_status():
     assert calc.status_label(5, const.BOILER_STATUS_MAP) == "Fin combustion"
     assert calc.status_label(99, const.BOILER_STATUS_MAP) == "Inconnu (99)"
+
+
+def test_fifo_price_nicouchot_example():
+    # Livraison 1 : 1000 kg à 300 € → 0,30 €/kg pour cumul ∈ [0, 1000]
+    # Livraison 2 : 800 kg à 256 € → 0,32 €/kg pour cumul ∈ (1000, 1800]
+    d1 = calc.PelletDelivery(id=1, day="2024-01-01", quantity_kg=1000, price_eur=300)
+    d2 = calc.PelletDelivery(id=2, day="2024-06-01", quantity_kg=800, price_eur=256)
+    lots = [d1, d2]
+    assert calc.fifo_price_eur_per_kg(500, lots) == 0.3
+    assert calc.fifo_price_eur_per_kg(1000, lots) == 0.3
+    assert calc.fifo_price_eur_per_kg(1001, lots) == 0.32
+    assert calc.fifo_price_eur_per_kg(1800, lots) == 0.32
+    assert calc.price_eur_per_kwh(0.3, 4.9, 89.5) == calc.round4(0.3 / (4.9 * 0.895))
+    assert calc.cost_eur(10, 0.3) == 3.0
+
+
+def test_fifo_empty():
+    assert calc.fifo_price_eur_per_kg(10, []) is None
+    assert calc.cost_eur(5, None) is None

@@ -37,28 +37,89 @@
   },
   "entity": {
     "sensor": {
-      "status_text": { "name": "Boiler status" },
-      "power_kw": { "name": "Useful power" },
-      "hours_today": { "name": "Burner hours today" },
-      "cycles_today": { "name": "Cycles today" },
-      "pellets_kg_today": { "name": "Pellets today" },
-      "energy_kwh_today": { "name": "Energy today" },
-      "dju_today": { "name": "DJU today" },
-      "g_per_dju_m2": { "name": "g/DJU/m²" },
-      "text_min_today": { "name": "Outdoor min today" },
-      "text_max_today": { "name": "Outdoor max today" },
-      "pellets_kg_yesterday": { "name": "Pellets yesterday" },
-      "energy_kwh_yesterday": { "name": "Energy yesterday" },
-      "cycles_yesterday": { "name": "Cycles yesterday" },
-      "dju_yesterday": { "name": "DJU yesterday" }
+      "status_text": {
+        "name": "Boiler status"
+      },
+      "power_kw": {
+        "name": "Useful power"
+      },
+      "hours_today": {
+        "name": "Burner hours today"
+      },
+      "cycles_today": {
+        "name": "Cycles today"
+      },
+      "pellets_kg_today": {
+        "name": "Pellets today"
+      },
+      "energy_kwh_today": {
+        "name": "Energy today"
+      },
+      "dju_today": {
+        "name": "DJU today"
+      },
+      "g_per_dju_m2": {
+        "name": "g/DJU/m²"
+      },
+      "text_min_today": {
+        "name": "Outdoor min today"
+      },
+      "text_max_today": {
+        "name": "Outdoor max today"
+      },
+      "pellets_kg_yesterday": {
+        "name": "Pellets yesterday"
+      },
+      "energy_kwh_yesterday": {
+        "name": "Energy yesterday"
+      },
+      "cycles_yesterday": {
+        "name": "Cycles yesterday"
+      },
+      "dju_yesterday": {
+        "name": "DJU yesterday"
+      },
+      "cumul_kg": {
+        "name": "Cumulative pellets"
+      },
+      "cumul_kwh": {
+        "name": "Cumulative energy"
+      },
+      "cumul_cycles": {
+        "name": "Cumulative cycles"
+      },
+      "cumul_cost_eur": {
+        "name": "Cumulative cost"
+      },
+      "price_eur_per_kg": {
+        "name": "Pellet price"
+      },
+      "price_eur_per_kwh": {
+        "name": "Energy price"
+      },
+      "cost_eur_today": {
+        "name": "Cost today"
+      }
     },
     "number": {
-      "pci": { "name": "PCI pellet" },
-      "efficiency": { "name": "Efficiency" },
-      "tref": { "name": "DJU Tref" },
-      "surface": { "name": "Heated area" },
-      "kg_per_hour": { "name": "kg/h burner" },
-      "nominal_kw": { "name": "Nominal power" }
+      "pci": {
+        "name": "PCI pellet"
+      },
+      "efficiency": {
+        "name": "Efficiency"
+      },
+      "tref": {
+        "name": "DJU Tref"
+      },
+      "surface": {
+        "name": "Heated area"
+      },
+      "kg_per_hour": {
+        "name": "kg/h burner"
+      },
+      "nominal_kw": {
+        "name": "Nominal power"
+      }
     }
   }
 }

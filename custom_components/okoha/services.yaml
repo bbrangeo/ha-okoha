@@ -1,10 +1,56 @@
 recalculate_today:
   name: Recalculate today
-  description: Rebuild today's burner/Text bases from recorder since local midnight (keeps daily deltas across restarts).
+  description: Rebuild today's burner/Text bases from recorder since local midnight (keeps cumulative ledger and deliveries).
   fields:
     entry_id:
       name: Config entry id
       description: Optional. If omitted, all OkoHA instances are recalculated.
+      required: false
+      selector:
+        text:
+
+add_pellet_delivery:
+  name: Add pellet delivery
+  description: >
+    Register a pellet delivery for FIFO pricing (okovision-ha-api §4).
+    price_eur is the total invoice for quantity_kg (not €/kg).
+  fields:
+    entry_id:
+      name: Config entry id
+      required: false
+      selector:
+        text:
+    day:
+      name: Delivery day
+      required: true
+      example: "2025-05-23"
+      selector:
+        date:
+    quantity_kg:
+      name: Quantity (kg)
+      required: true
+      example: 1000
+      selector:
+        number:
+          min: 0.1
+          step: 1
+          unit_of_measurement: kg
+    price_eur:
+      name: Total price (€)
+      required: true
+      example: 300
+      selector:
+        number:
+          min: 0
+          step: 0.01
+          unit_of_measurement: EUR
+
+clear_pellet_deliveries:
+  name: Clear pellet deliveries
+  description: Remove all FIFO delivery lots (keeps cumulative consumption totals).
+  fields:
+    entry_id:
+      name: Config entry id
       required: false
       selector:
         text:
