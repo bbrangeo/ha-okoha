@@ -1,56 +1,78 @@
-# OkoVision for Home Assistant
+# OkoVision
 
-Intégration HA (pattern SmartHRT) qui calcule des **KPIs type [Okovision `evol/evolution`](https://github.com/stawen/okovision/tree/evol/evolution)** à partir d’entités **Modbus Ökofen** déjà présentes dans Home Assistant.
+[![CI](https://github.com/bbrangeo/ha-okovision/actions/workflows/ci.yaml/badge.svg)](https://github.com/bbrangeo/ha-okovision/actions/workflows/ci.yaml)
+[![HACS](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://github.com/hacs/integration)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-> Ne nécessite **pas** le serveur PHP Okovision ni `ha_api.php`.  
-> La conso pellets est **estimée** : `heures brûleur × kg/h` (à calibrer). Flamme / vis d’alimentation ne sont pas dans le Modbus HA.
+Home Assistant integration that exposes **Okovision-style KPIs** for an Ökofen pellet boiler, using entities you already have (typically Modbus).
 
-## Formules
+Inspired by [`stawen/okovision` · `evol/evolution`](https://github.com/stawen/okovision/tree/evol/evolution) energy indicators — without a PHP Okovision server or `ha_api.php`.
 
-| KPI | Formule |
-|-----|--------|
-| DJU | `max(0, Tref − (Text_max + Text_min) / 2)` — **jour civil** |
-| Pellets (kg) | `Δ heures brûleur × kg/h` |
-| Énergie (kWh) | `kg × PCI × (rendement / 100)` — comme `energy.ts` evolution |
-| g/DJU/m² | `(kg × 1000) / DJU / surface` |
-| Puissance utile | `Pnom × modulation% × rendement%` |
+## Features
 
-Défauts : PCI **4,9** kWh/kg, rendement **89,5 %**, Tref **19 °C**.
+- Config flow (same UX pattern as SmartHRT)
+- Daily KPIs: boiler status, cycles, burner hours, pellets, useful energy, DJU, g/DJU/m²
+- Yesterday snapshots after local midnight
+- Calibration entities: PCI, efficiency, Tref, area, kg/h, nominal power
+- Optional Lovelace card (`custom:okovision-card`)
+- Service `okovision.recalculate_today`
 
-## Installation (HACS)
+Pellet mass is **estimated** as `burner hours × kg/h` (calibrate `kg/h`). Flame / feed-screw are not available on the Modbus map used here.
 
-1. HACS → Intégrations → dépôts personnalisés → `https://github.com/bbrangeo/ha-okovision`
-2. Installer **OkoVision**, redémarrer HA
-3. Paramètres → Appareils & services → Ajouter **OkoVision**
-4. Pointer les entités Modbus (`sensor.okofen_heures_bruleur`, etc.)
+## Formulas
 
-### Carte Lovelace
+| KPI | Formula |
+|-----|---------|
+| DJU | `max(0, Tref − (Text_max + Text_min) / 2)` — calendar day |
+| Pellets | `Δ burner hours × kg/h` |
+| Energy | `kg × PCI × (efficiency / 100)` |
+| Intensity | `(kg × 1000) / DJU / area` |
+| Useful power | `P_nom × modulation% × efficiency%` |
 
-Ajouter la ressource `/hacsfiles/ha-okovision/okovision-card.js` (ou le chemin local), puis :
+Defaults: PCI **4.9** kWh/kg · efficiency **89.5 %** · Tref **19 °C**.
+
+## Install
+
+### HACS
+
+1. **HACS → Integrations → ⋮ → Custom repositories**
+2. Add `https://github.com/bbrangeo/ha-okovision` (category: Integration)
+3. Install **OkoVision** and restart Home Assistant
+4. **Settings → Devices & services → Add integration → OkoVision**
+5. Map your Modbus sensors (defaults expect `sensor.okofen_*`)
+
+### Manual
+
+Copy `custom_components/okovision` into your HA `custom_components` folder, restart, then add the integration from the UI.
+
+### Lovelace card
+
+1. Add a resource pointing to `okovision-card.js` (HACS path or `/local/okovision-card.js`)
+2. Card config:
 
 ```yaml
 type: custom:okovision-card
-title: Performance Ökofen
+title: Ökofen performance
 ```
 
-## Service
+## Configuration
 
-- `okovision.recalculate_today` — ré-ancre les compteurs du jour (remet les deltas à 0)
+| Source entity | Role |
+|---------------|------|
+| Burner hours | Daily runtime delta |
+| Burner starts | Daily cycle count |
+| Outdoor temperature | DJU (min/max of the day) |
+| Modulation % | Instant useful power |
+| Boiler status code | Human-readable FA status (0–12) |
 
-## Développement
+Tune PCI / efficiency / kg/h under the integration options or via the number entities.
 
-```sh
+## Development
+
+```bash
 python -m pytest tests/ -q
 ```
 
-Déployer sur DietPi :
+## License
 
-```sh
-rsync -av custom_components/okovision/ root@HOST:/mnt/dietpi_userdata/homeassistant/custom_components/okovision/
-```
-
-Puis retirer le package YAML prototype `packages/okofen_kpi.yaml` pour éviter les doublons.
-
-## Licence
-
-MIT — © bbrangeo
+MIT © [bbrangeo](https://github.com/bbrangeo)
