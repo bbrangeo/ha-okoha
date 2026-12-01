@@ -152,6 +152,7 @@ class OkohaCoordinator(DataUpdateCoordinator[OkohaData]):
         self._outdoor_samples: list[tuple[float, float]] = []
         self._sun_days: list[str] = []
         self._drift = DriftEngine()
+        self._drift_stored: dict[str, Any] | None = None
         self._unsub_states: list[Any] = []
         self._unsub_midnight: Any = None
         self.data = OkohaData()
@@ -184,6 +185,10 @@ class OkohaCoordinator(DataUpdateCoordinator[OkohaData]):
     async def async_setup(self) -> None:
         """Restore persisted day, wire listeners, first refresh."""
         await self._async_restore_or_bootstrap()
+        # River import + model restore are blocking — keep them off the event loop
+        await self.hass.async_add_executor_job(self._drift.ensure_ready)
+        await self.hass.async_add_executor_job(self._drift.load_state, self._drift_stored)
+        self._drift_stored = None
         entities = list(self.source_entities.values())
 
         @callback
@@ -276,7 +281,7 @@ class OkohaCoordinator(DataUpdateCoordinator[OkohaData]):
         self._flow_deficit_seconds = float(stored.get("flow_deficit_seconds") or 0.0)
         fd = stored.get("flow_deficit_k")
         self._flow_deficit_k = float(fd) if fd is not None else None
-        self._drift.load_state(stored.get("drift"))
+        self._drift_stored = stored.get("drift")
 
     async def _async_restore_or_bootstrap(self) -> None:
         """Load Store ledger + day snapshot, else reconstruct bases from recorder."""
@@ -460,7 +465,7 @@ class OkohaCoordinator(DataUpdateCoordinator[OkohaData]):
             "sun_days": self._sun_days[-AMBIENT_WINDOW_DAYS:],
             "flow_deficit_seconds": self._flow_deficit_seconds,
             "flow_deficit_k": self._flow_deficit_k,
-            "drift": self._drift.dump_state(),
+            "drift": await self.hass.async_add_executor_job(self._drift.dump_state),
         }
         await self._store.async_save(payload)
 
@@ -638,16 +643,19 @@ class OkohaCoordinator(DataUpdateCoordinator[OkohaData]):
             "sun_days": len(self._sun_days),
         }
         prelim = evaluate_diagnosis(**diag_kwargs)
-        drift = self._drift.observe(
-            day=now.date().isoformat(),
-            starts_per_day=prelim.starts_per_day,
-            runtime_per_start_min=prelim.runtime_per_start_min,
-            hours_since_maintenance=prelim.hours_since_maintenance,
-            flow_deficit_k=self._flow_deficit_k,
+        drift = await self.hass.async_add_executor_job(
+            lambda: self._drift.observe(
+                day=now.date().isoformat(),
+                starts_per_day=prelim.starts_per_day,
+                runtime_per_start_min=prelim.runtime_per_start_min,
+                flow_deficit_k=self._flow_deficit_k,
+                dju=dju,
+            )
         )
         diagnosis = evaluate_diagnosis(
             **diag_kwargs,
             drift_anomaly_score=drift.anomaly_score,
+            drift_anomaly_triggered=drift.anomaly_triggered,
             drift_days_to_threshold=drift.days_to_threshold,
             drift_status=drift.status,
         )
@@ -773,7 +781,7 @@ class OkohaCoordinator(DataUpdateCoordinator[OkohaData]):
             "sun_days": self._sun_days[-AMBIENT_WINDOW_DAYS:],
             "flow_deficit_seconds": self._flow_deficit_seconds,
             "flow_deficit_k": self._flow_deficit_k,
-            "drift": self._drift.dump_state(),
+            "drift": await self.hass.async_add_executor_job(self._drift.dump_state),
         }
         self._day = DaySnapshot(day=date.min)
         # Force bootstrap path while reinjecting ledger

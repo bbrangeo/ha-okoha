@@ -183,6 +183,7 @@ def evaluate_diagnosis(
     flow_deficit_k: float | None,
     sun_days: int,
     drift_anomaly_score: float | None = None,
+    drift_anomaly_triggered: bool = False,
     drift_days_to_threshold: int | None = None,
     drift_status: str | None = None,
 ) -> DiagnosisResult:
@@ -258,11 +259,11 @@ def evaluate_diagnosis(
             _finding(OUTSIDE_SENSOR_SUN, STATUS_NOTICE, str(sun_days), "system")
         )
 
-    if drift_anomaly_score is not None and drift_anomaly_score >= 0.6:
+    if drift_anomaly_triggered and drift_anomaly_score is not None:
         findings.append(
             _finding(
                 DRIFT_ANOMALY,
-                STATUS_WARNING if drift_anomaly_score >= 0.85 else STATUS_NOTICE,
+                STATUS_WARNING,
                 f"{drift_anomaly_score:.2f}",
                 "ml",
             )
