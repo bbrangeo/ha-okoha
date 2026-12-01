@@ -6,6 +6,8 @@ dist/
 build/
 .venv/
 venv/
+uv.toml
+.python-version
 .env
 .DS_Store
 .pytest_cache/

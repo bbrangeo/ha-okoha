@@ -70,7 +70,9 @@ Tune PCI / efficiency / kg/h under the integration options or via the number ent
 ## Development
 
 ```bash
-python -m pytest tests/ -q
+uv sync --group dev
+uv run pytest
+uv run ruff check custom_components tests
 ```
 
 ## License
