@@ -18,8 +18,9 @@ Inspired by [`stawen/okovision` · `evol/evolution`](https://github.com/stawen/o
 - Service `okoha.recalculate_today`
 - Cumulative ledger + **FIFO pellet pricing** (same model as [okovision-ha-api §4](https://github.com/nicouchot/okovision-ha-api/tree/master#4-donn%C3%A9es-cumulatives-et-prix-du-pellet-fifo)): `cumul_kg/kwh/cycles/cost`, `prix_kg`, `prix_kwh`, `coût jour`
 - Services `okoha.add_pellet_delivery` / `okoha.clear_pellet_deliveries` (`price_eur` = total invoice)
+- **Diagnostics & Predictive Warnings** (FR, inspired by [oekofen-pellematic-compact](https://github.com/dominikamann/oekofen-pellematic-compact#-diagnostics--predictive-warnings)): cycles courts, entretien dû (1800 h / 1 an), départ trop bas, sonde ext. au soleil, défaut / message chaudière — `sensor.okoha_diagnostic`, `binary_sensor.okoha_probleme_diagnostic`, service `okoha.maintenance_done`
 
-Pellet mass is **estimated** as `burner hours × kg/h` (calibrate `kg/h`). Flame / feed-screw are not available on the Modbus map used here.
+Pellet mass is **estimated** as `burner hours × kg/h` (calibrate `kg/h`). Flame / feed-screw are not available on the Modbus map used here. Fouling via flue-gas fan is **not** available on this Modbus map (skipped).
 
 ### FIFO deliveries
 
@@ -75,6 +76,23 @@ Copy `custom_components/okoha` into your HA `custom_components` folder, restart,
 type: custom:okoha-card
 title: Ökofen performance
 ```
+
+Card diagnostic (alertes prédictives) :
+
+```yaml
+type: custom:okoha-diagnosis-card
+title: Diagnostic chaudière
+```
+
+## Diagnostics (FR)
+
+| Contrôle | Signal Modbus | Seuils |
+|----------|---------------|--------|
+| Cycles courts | démarrages + heures brûleur (moy. 7 j) | notice >10 dém/j ou <60 min ; inefficace >15 ou <30 min |
+| Entretien dû | heures brûleur depuis « Entretien effectué » | 1800 h ou 365 j |
+| Départ trop bas | T° départ vs consigne + pompe circuit | −5 K pendant 4 h |
+| Sonde ext. soleil | T° extérieure | >45 °C ou +6 K/h, 3 j / 30 j |
+| Défaut / message | code état 11, `erreur_1` | warning / fault |
 
 ## Configuration
 

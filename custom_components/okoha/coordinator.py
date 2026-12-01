@@ -34,6 +34,10 @@ from .const import (
     CONF_BOILER_STATE,
     CONF_BURNER_HOURS,
     CONF_BURNER_STARTS,
+    CONF_CIRCUIT_PUMP,
+    CONF_ERROR_1,
+    CONF_FLOW_SETPOINT,
+    CONF_FLOW_TEMP,
     CONF_MODULATION,
     CONF_OUTDOOR_TEMP,
     CONF_SCAN_INTERVAL,
@@ -42,6 +46,7 @@ from .const import (
     DEFAULT_NOMINAL_KW,
     DEFAULT_PCI,
     DEFAULT_SCAN_INTERVAL,
+    DEFAULT_SOURCE_ENTITIES,
     DEFAULT_SURFACE_M2,
     DEFAULT_TREF,
     DOMAIN,
@@ -51,6 +56,15 @@ from .const import (
     OPT_PCI,
     OPT_SURFACE,
     OPT_TREF,
+)
+from .diagnosis import (
+    AMBIENT_MAX_PLAUSIBLE,
+    AMBIENT_MAX_RISE_PER_HOUR,
+    AMBIENT_WINDOW_DAYS,
+    FLOW_DEFICIT_K,
+    FLOW_MIN_SET,
+    DiagnosisResult,
+    evaluate_diagnosis,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -101,6 +115,7 @@ class OkohaData:
     price_eur_per_kwh: float | None = None
     cost_eur_today: float | None = None
     last_reset: datetime | None = None
+    diagnosis: DiagnosisResult = field(default_factory=DiagnosisResult)
     extras: dict[str, Any] = field(default_factory=dict)
 
 
@@ -126,6 +141,14 @@ class OkohaCoordinator(DataUpdateCoordinator[OkohaData]):
         self._cumul_cycles_before_today = 0.0
         self._cumul_cost_before_today = 0.0
         self._next_delivery_id = 1
+        self._day_history: list[dict[str, Any]] = []
+        self._maintenance_hours_base: float | None = None
+        self._maintenance_ts: float | None = None
+        self._flow_deficit_seconds = 0.0
+        self._flow_deficit_k: float | None = None
+        self._last_diag_ts: float | None = None
+        self._outdoor_samples: list[tuple[float, float]] = []
+        self._sun_days: list[str] = []
         self._unsub_states: list[Any] = []
         self._unsub_midnight: Any = None
         self.data = OkohaData()
@@ -133,13 +156,16 @@ class OkohaCoordinator(DataUpdateCoordinator[OkohaData]):
     @property
     def source_entities(self) -> dict[str, str]:
         data = {**self.entry.data, **self.entry.options}
-        return {
+        out = {
             CONF_BURNER_HOURS: data[CONF_BURNER_HOURS],
             CONF_BURNER_STARTS: data[CONF_BURNER_STARTS],
             CONF_OUTDOOR_TEMP: data[CONF_OUTDOOR_TEMP],
             CONF_MODULATION: data[CONF_MODULATION],
             CONF_BOILER_STATE: data[CONF_BOILER_STATE],
         }
+        for key in (CONF_FLOW_TEMP, CONF_FLOW_SETPOINT, CONF_CIRCUIT_PUMP, CONF_ERROR_1):
+            out[key] = data.get(key) or DEFAULT_SOURCE_ENTITIES[key]
+        return out
 
     def calibration(self) -> dict[str, float]:
         opts = self.entry.options
@@ -227,6 +253,26 @@ class OkohaCoordinator(DataUpdateCoordinator[OkohaData]):
         self._cumul_cost_before_today = float(
             stored.get("cumul_cost_before_today") or 0.0
         )
+        history = stored.get("day_history") or []
+        self._day_history = [
+            {
+                "day": str(row["day"]),
+                "starts": float(row.get("starts") or 0.0),
+                "hours": float(row.get("hours") or 0.0),
+            }
+            for row in history
+            if row.get("day")
+        ][-30:]
+        mh = stored.get("maintenance_hours_base")
+        self._maintenance_hours_base = float(mh) if mh is not None else None
+        mt = stored.get("maintenance_ts")
+        self._maintenance_ts = float(mt) if mt is not None else None
+        self._sun_days = [str(d) for d in (stored.get("sun_days") or [])][
+            -AMBIENT_WINDOW_DAYS:
+        ]
+        self._flow_deficit_seconds = float(stored.get("flow_deficit_seconds") or 0.0)
+        fd = stored.get("flow_deficit_k")
+        self._flow_deficit_k = float(fd) if fd is not None else None
 
     async def _async_restore_or_bootstrap(self) -> None:
         """Load Store ledger + day snapshot, else reconstruct bases from recorder."""
@@ -404,6 +450,12 @@ class OkohaCoordinator(DataUpdateCoordinator[OkohaData]):
                 }
                 for d in self._deliveries
             ],
+            "day_history": self._day_history[-30:],
+            "maintenance_hours_base": self._maintenance_hours_base,
+            "maintenance_ts": self._maintenance_ts,
+            "sun_days": self._sun_days[-AMBIENT_WINDOW_DAYS:],
+            "flow_deficit_seconds": self._flow_deficit_seconds,
+            "flow_deficit_k": self._flow_deficit_k,
         }
         await self._store.async_save(payload)
 
@@ -479,6 +531,16 @@ class OkohaCoordinator(DataUpdateCoordinator[OkohaData]):
                 self._cumul_cost_before_today + cost_today, 2
             )
 
+        # Keep 30-day history for short-cycling diagnosis
+        hist_day = self._day.day.isoformat()
+        self._day_history = [r for r in self._day_history if r.get("day") != hist_day]
+        self._day_history.append(
+            {"day": hist_day, "starts": cycles_today, "hours": hours_today}
+        )
+        self._day_history = self._day_history[-30:]
+        self._flow_deficit_seconds = 0.0
+        self._flow_deficit_k = None
+
         prev = self.data
         archived = OkohaData(
             status_text=prev.status_text,
@@ -498,6 +560,7 @@ class OkohaCoordinator(DataUpdateCoordinator[OkohaData]):
             price_eur_per_kwh=price_kwh,
             cost_eur_today=None,
             last_reset=self._local_midnight(),
+            diagnosis=prev.diagnosis,
         )
 
         today = dt_util.now().date()
@@ -543,9 +606,35 @@ class OkohaCoordinator(DataUpdateCoordinator[OkohaData]):
             cumul_kg, pellets, cal
         )
 
+        now = dt_util.now()
+        now_ts = now.timestamp()
+        status_text = status_label(code, BOILER_STATUS_MAP)
+        self._track_outdoor(text, now_ts, now.date().isoformat())
+        self._track_flow(sources, now_ts)
+        if self._maintenance_hours_base is None and hours is not None:
+            self._maintenance_hours_base = hours
+            self._maintenance_ts = now_ts
+
+        diagnosis = evaluate_diagnosis(
+            boiler_code=code,
+            boiler_status_text=status_text,
+            error_text=self._text_state(sources.get(CONF_ERROR_1, "")),
+            burner_hours=hours,
+            maintenance_hours_base=self._maintenance_hours_base,
+            maintenance_ts=self._maintenance_ts,
+            now_ts=now_ts,
+            day_rows=self._day_history,
+            today_starts=cycles_today,
+            today_hours=hours_today,
+            today_iso=now.date().isoformat(),
+            flow_deficit_seconds=self._flow_deficit_seconds,
+            flow_deficit_k=self._flow_deficit_k,
+            sun_days=len(self._sun_days),
+        )
+
         prev = self.data
         data = OkohaData(
-            status_text=status_label(code, BOILER_STATUS_MAP),
+            status_text=status_text,
             status_code=code,
             modulation=mod,
             outdoor_temp=text,
@@ -573,9 +662,62 @@ class OkohaCoordinator(DataUpdateCoordinator[OkohaData]):
             price_eur_per_kwh=price_kwh,
             cost_eur_today=cost_today,
             last_reset=prev.last_reset or self._local_midnight(),
+            diagnosis=diagnosis,
         )
         self.hass.async_create_task(self._async_persist())
         return data
+
+    def _text_state(self, entity_id: str) -> str | None:
+        if not entity_id:
+            return None
+        state = self.hass.states.get(entity_id)
+        if state is None or state.state in ("unknown", "unavailable", None):
+            return None
+        return str(state.state)
+
+    def _track_outdoor(self, text: float | None, now_ts: float, today_iso: str) -> None:
+        if text is None:
+            return
+        self._outdoor_samples.append((now_ts, text))
+        cutoff = now_ts - 2 * 3600
+        self._outdoor_samples = [s for s in self._outdoor_samples if s[0] >= cutoff]
+        implausible = text > AMBIENT_MAX_PLAUSIBLE
+        if not implausible and len(self._outdoor_samples) >= 2:
+            t0, v0 = self._outdoor_samples[0]
+            dt_h = max((now_ts - t0) / 3600.0, 1e-6)
+            rise = text - v0
+            if rise / dt_h > AMBIENT_MAX_RISE_PER_HOUR and rise > AMBIENT_MAX_RISE_PER_HOUR:
+                implausible = True
+        if implausible and today_iso not in self._sun_days:
+            self._sun_days.append(today_iso)
+        keep_after = (
+            datetime.fromtimestamp(now_ts) - timedelta(days=AMBIENT_WINDOW_DAYS)
+        ).date()
+        self._sun_days = [d for d in self._sun_days if date.fromisoformat(d) >= keep_after]
+
+    def _track_flow(self, sources: dict[str, str], now_ts: float) -> None:
+        flow = self._float_state(sources.get(CONF_FLOW_TEMP, ""))
+        setpoint = self._float_state(sources.get(CONF_FLOW_SETPOINT, ""))
+        pump_state = self._text_state(sources.get(CONF_CIRCUIT_PUMP, ""))
+        pump_on = pump_state in ("on", "1", "true", "True")
+        dt = 0.0
+        if self._last_diag_ts is not None:
+            dt = max(0.0, min(now_ts - self._last_diag_ts, 300.0))
+        self._last_diag_ts = now_ts
+        if (
+            pump_on
+            and flow is not None
+            and setpoint is not None
+            and setpoint >= FLOW_MIN_SET
+            and (setpoint - flow) >= FLOW_DEFICIT_K
+        ):
+            self._flow_deficit_seconds += dt
+            self._flow_deficit_k = round(setpoint - flow, 1)
+        else:
+            # decay gently so a long deficit clears after recovery
+            self._flow_deficit_seconds = max(0.0, self._flow_deficit_seconds - dt * 2)
+            if self._flow_deficit_seconds == 0:
+                self._flow_deficit_k = None
 
     async def async_recalculate_today(self) -> None:
         """Rebuild today's bases from recorder since local midnight (keep ledger)."""
@@ -604,6 +746,12 @@ class OkohaCoordinator(DataUpdateCoordinator[OkohaData]):
                 "text_min": self.data.text_min_yesterday,
                 "text_max": self.data.text_max_yesterday,
             },
+            "day_history": self._day_history[-30:],
+            "maintenance_hours_base": self._maintenance_hours_base,
+            "maintenance_ts": self._maintenance_ts,
+            "sun_days": self._sun_days[-AMBIENT_WINDOW_DAYS:],
+            "flow_deficit_seconds": self._flow_deficit_seconds,
+            "flow_deficit_k": self._flow_deficit_k,
         }
         self._day = DaySnapshot(day=date.min)
         # Force bootstrap path while reinjecting ledger
@@ -641,3 +789,19 @@ class OkohaCoordinator(DataUpdateCoordinator[OkohaData]):
         self._next_delivery_id = 1
         await self._async_persist()
         await self.async_request_refresh()
+
+    async def async_maintenance_done(self) -> None:
+        """Reset maintenance counters after cleaning / service."""
+        hours = self._float_state(self.source_entities[CONF_BURNER_HOURS])
+        now_ts = dt_util.now().timestamp()
+        self._maintenance_hours_base = hours if hours is not None else self._maintenance_hours_base
+        self._maintenance_ts = now_ts
+        self._flow_deficit_seconds = 0.0
+        self._flow_deficit_k = None
+        await self._async_persist()
+        await self.async_request_refresh()
+        _LOGGER.info(
+            "Maintenance marked done hours_base=%s ts=%s",
+            self._maintenance_hours_base,
+            self._maintenance_ts,
+        )

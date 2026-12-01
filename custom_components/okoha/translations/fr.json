@@ -99,6 +99,23 @@
       },
       "cost_eur_today": {
         "name": "Coût jour"
+      },
+      "diagnosis": {
+        "name": "Diagnostic"
+      },
+      "starts_per_day": {
+        "name": "Démarrages / jour"
+      },
+      "runtime_per_start": {
+        "name": "Minutes / cycle"
+      },
+      "hours_since_maintenance": {
+        "name": "Heures depuis entretien"
+      }
+    },
+    "binary_sensor": {
+      "diagnosis_problem": {
+        "name": "Problème diagnostic"
       }
     },
     "number": {

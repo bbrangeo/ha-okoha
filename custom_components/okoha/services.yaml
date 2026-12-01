@@ -54,3 +54,15 @@ clear_pellet_deliveries:
       required: false
       selector:
         text:
+
+maintenance_done:
+  name: Entretien effectué
+  description: >
+    Remet à zéro le compteur d'entretien (heures brûleur + date) après un
+    nettoyage ou une visite. Efface aussi l'alerte entretien.
+  fields:
+    entry_id:
+      name: Config entry id
+      required: false
+      selector:
+        text:

@@ -1,7 +1,7 @@
 """Constants for the OkoHA integration."""
 
 DOMAIN = "okoha"
-PLATFORMS = ["sensor", "number"]
+PLATFORMS = ["sensor", "number", "binary_sensor"]
 
 DATA_COORDINATOR = "coordinator"
 
@@ -12,6 +12,11 @@ CONF_OUTDOOR_TEMP = "outdoor_temp_entity"
 CONF_MODULATION = "modulation_entity"
 CONF_BOILER_STATE = "boiler_state_entity"
 CONF_SCAN_INTERVAL = "scan_interval"
+# Optional Modbus extras for Diagnostics & Predictive Warnings
+CONF_FLOW_TEMP = "flow_temp_entity"
+CONF_FLOW_SETPOINT = "flow_setpoint_entity"
+CONF_CIRCUIT_PUMP = "circuit_pump_entity"
+CONF_ERROR_1 = "error_1_entity"
 
 DEFAULT_NAME = "OkoHA"
 DEFAULT_SCAN_INTERVAL = 60
@@ -36,6 +41,10 @@ DEFAULT_SOURCE_ENTITIES = {
     CONF_OUTDOOR_TEMP: "sensor.okofen_t_exterieure",
     CONF_MODULATION: "sensor.okofen_modulation",
     CONF_BOILER_STATE: "sensor.okofen_etat_chaudiere_code",
+    CONF_FLOW_TEMP: "sensor.okofen_circuit_1_t_depart",
+    CONF_FLOW_SETPOINT: "sensor.okofen_circuit_1_consigne_depart",
+    CONF_CIRCUIT_PUMP: "binary_sensor.okofen_circuit_1_pompe",
+    CONF_ERROR_1: "sensor.okofen_erreur_1",
 }
 
 BOILER_STATUS_MAP: dict[int, str] = {

@@ -223,6 +223,36 @@ SENSORS: tuple[OkohaSensorDescription, ...] = (
         value_fn=lambda d: d.cost_eur_today,
         last_reset_fn=lambda d: d.last_reset,
     ),
+    OkohaSensorDescription(
+        key="diagnosis",
+        translation_key="diagnosis",
+        icon="mdi:stethoscope",
+        value_fn=lambda d: d.diagnosis.status,
+    ),
+    OkohaSensorDescription(
+        key="starts_per_day",
+        translation_key="starts_per_day",
+        native_unit_of_measurement="1/d",
+        state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:restart",
+        value_fn=lambda d: d.diagnosis.starts_per_day,
+    ),
+    OkohaSensorDescription(
+        key="runtime_per_start",
+        translation_key="runtime_per_start",
+        native_unit_of_measurement=UnitOfTime.MINUTES,
+        state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:timer-sand",
+        value_fn=lambda d: d.diagnosis.runtime_per_start_min,
+    ),
+    OkohaSensorDescription(
+        key="hours_since_maintenance",
+        translation_key="hours_since_maintenance",
+        native_unit_of_measurement=UnitOfTime.HOURS,
+        state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:wrench-clock",
+        value_fn=lambda d: d.diagnosis.hours_since_maintenance,
+    ),
 )
 
 
@@ -259,6 +289,25 @@ class OkohaSensor(CoordinatorEntity[OkohaCoordinator], SensorEntity):
     @property
     def native_value(self) -> Any:
         return self.entity_description.value_fn(self.coordinator.data)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        if self.entity_description.key != "diagnosis":
+            return None
+        diag = self.coordinator.data.diagnosis
+        return {
+            "status_label": diag.status_label,
+            "summary": diag.summary,
+            "messages": diag.messages,
+            "findings": diag.findings,
+            "problem": diag.problem,
+            "starts_per_day": diag.starts_per_day,
+            "runtime_per_start_min": diag.runtime_per_start_min,
+            "hours_since_maintenance": diag.hours_since_maintenance,
+            "days_since_maintenance": diag.days_since_maintenance,
+            "flow_deficit_k": diag.flow_deficit_k,
+            "sun_days": diag.sun_days,
+        }
 
     @property
     def last_reset(self) -> datetime | None:

@@ -99,6 +99,23 @@
       },
       "cost_eur_today": {
         "name": "Cost today"
+      },
+      "diagnosis": {
+        "name": "Diagnosis"
+      },
+      "starts_per_day": {
+        "name": "Starts per day"
+      },
+      "runtime_per_start": {
+        "name": "Minutes per start"
+      },
+      "hours_since_maintenance": {
+        "name": "Hours since maintenance"
+      }
+    },
+    "binary_sensor": {
+      "diagnosis_problem": {
+        "name": "Diagnosis problem"
       }
     },
     "number": {
