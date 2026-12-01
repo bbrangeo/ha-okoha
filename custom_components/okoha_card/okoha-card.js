@@ -179,24 +179,54 @@ class OkohaCard extends HTMLElement {
     this.shadowRoot.innerHTML = `
       <ha-card header="${this._config.title || "OkoHA — aujourd’hui"}">
         <style>
-          .wrap { padding: 4px 16px 16px; display: grid; gap: 14px; }
-          .meta { font-size: 0.8rem; opacity: 0.7; }
-          .section { display: grid; gap: 8px; }
-          .h { font-size: 0.75rem; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.7; }
-          .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+          :host {
+            --okoha-ember: #e85d04;
+            --okoha-gap: 8px;
+            --okoha-section-gap: 14px;
+            --okoha-radius: 8px;
+          }
+          .wrap { padding: 4px 16px 16px; display: grid; gap: var(--okoha-section-gap); }
+          .meta {
+            font-size: 0.8rem;
+            color: color-mix(in srgb, var(--primary-text-color) 65%, transparent);
+            padding-left: 10px;
+            border-left: 3px solid var(--okoha-ember);
+          }
+          .section { display: grid; gap: var(--okoha-gap); }
+          .h {
+            font-size: 0.72rem; font-weight: 650;
+            letter-spacing: 0.04em; text-transform: uppercase;
+            color: color-mix(in srgb, var(--primary-text-color) 70%, transparent);
+          }
+          .grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: var(--okoha-gap);
+          }
           @media (min-width: 700px) {
             .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
           }
           .tile {
             background: var(--secondary-background-color);
-            border-radius: 8px; padding: 10px 12px;
+            border-radius: var(--okoha-radius);
+            padding: 10px 12px;
           }
-          .l { font-size: 0.72rem; opacity: 0.7; }
-          .v { font-size: 1.05rem; font-weight: 650; margin-top: 2px; word-break: break-word; }
-          .note { font-size: 0.75rem; opacity: 0.65; line-height: 1.35; }
+          .l {
+            font-size: 0.72rem;
+            color: color-mix(in srgb, var(--primary-text-color) 65%, transparent);
+          }
+          .v {
+            font-size: 1.05rem; font-weight: 650; margin-top: 2px;
+            line-height: 1.2; word-break: break-word;
+            color: var(--primary-text-color);
+          }
+          .note {
+            font-size: 0.75rem; line-height: 1.35;
+            color: color-mix(in srgb, var(--primary-text-color) 60%, transparent);
+          }
         </style>
         <div class="wrap">
-          <div class="meta">date ${this._today()} · champs API today / cumul / prix FIFO</div>
+          <div class="meta">${this._today()} · today / cumul / FIFO</div>
           ${this._section("Jour", today)}
           ${this._section("Cumulatif", cumul)}
           ${hasSilo ? this._section("Silo", silo) : ""}
@@ -204,7 +234,7 @@ class OkohaCard extends HTMLElement {
           ${this._section("Maintenance", maint)}
           ${
             !hasSilo && !hasAsh
-              ? `<div class="note">Silo / cendrier : non branchés (réservés à OkoVision ha_api ou futurs capteurs OkoHA).</div>`
+              ? `<div class="note">Silo / cendrier : brancher OkoVision ha_api ou capteurs OkoHA dédiés.</div>`
               : ""
           }
         </div>
