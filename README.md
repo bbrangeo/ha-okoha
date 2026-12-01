@@ -35,14 +35,42 @@ Modbus `FA State` / `pe1.L_state` (HomeAutomation V2.08): codes **13–99 = Off/
 2. Add `https://github.com/bbrangeo/ha-okoha` (Integration)
 3. Install **OkoHA**, restart Home Assistant
 4. **Settings → Devices & services → Add integration → OkoHA**
-5. Map Modbus sensors (defaults: `sensor.okofen_*`)
-
-Example Modbus map used with OkoHA: [`examples/modbus.yaml`](examples/modbus.yaml)  
-(`modbus: !include modbus.yaml` in `configuration.yaml`, set `host` to your boiler).
+5. Map Modbus sensors (defaults: `sensor.okofen_*`) — see **Modbus** below if you don’t have them yet
 
 ### Manual
 
 Copy `custom_components/okoha` (and optionally `okoha_card` → `/config/www/`) then restart and add the integration.
+
+### Modbus (Ökofen)
+
+OkoHA does **not** talk to the boiler itself: it reads Home Assistant entities. The example map [`examples/modbus.yaml`](examples/modbus.yaml) creates the default `sensor.okofen_*` / `binary_sensor.okofen_circuit_1_pompe` set.
+
+1. Copy the file into your HA config folder as `modbus.yaml`  
+   (same directory as `configuration.yaml`, usually `/config/`).
+2. Set the boiler IP:
+
+```yaml
+- name: okofen
+  type: tcp
+  host: 192.168.1.XX   # IP of the Pelletronic Touch / Modbus TCP
+  port: 502
+```
+
+3. Include it from `configuration.yaml` (do **not** paste the whole map inline if you use `!include`):
+
+```yaml
+modbus: !include modbus.yaml
+```
+
+4. Check config (**Developer tools → YAML → Check configuration**), then restart Home Assistant.
+5. Confirm entities exist (e.g. `sensor.okofen_heures_bruleur`, `sensor.okofen_modulation`, `sensor.okofen_etat_chaudiere_code`).
+6. Add the **OkoHA** integration — leave the default entity mapping if you kept the `unique_id`s from the example.
+
+Notes:
+
+- On the Touch, Modbus must be enabled (Home Automation / interface V2.x). Register `1` = mode Home Automation when required by your firmware.
+- Prefer a modest poll rate (`message_wait_milliseconds: 800`, pump `scan_interval: 120`) — the Ökofen TCP stack drops connections under load.
+- Optional dual mode: keep this Modbus map for KPIs, and add JSON Touch (`oekofen_pellematic_compact`) for `L_statetext` / flame / pump text.
 
 ### Lovelace
 
