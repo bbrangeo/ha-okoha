@@ -253,6 +253,42 @@ SENSORS: tuple[OkohaSensorDescription, ...] = (
         icon="mdi:wrench-clock",
         value_fn=lambda d: d.diagnosis.hours_since_maintenance,
     ),
+    OkohaSensorDescription(
+        key="drift_index",
+        translation_key="drift_index",
+        state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:chart-timeline-variant",
+        value_fn=lambda d: d.drift.index,
+    ),
+    OkohaSensorDescription(
+        key="anomaly_score",
+        translation_key="anomaly_score",
+        state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:brain",
+        value_fn=lambda d: d.drift.anomaly_score,
+    ),
+    OkohaSensorDescription(
+        key="drift_forecast_7d",
+        translation_key="drift_forecast_7d",
+        state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:chart-line",
+        value_fn=lambda d: d.drift.forecast_7d,
+    ),
+    OkohaSensorDescription(
+        key="drift_forecast_14d",
+        translation_key="drift_forecast_14d",
+        state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:chart-areaspline",
+        value_fn=lambda d: d.drift.forecast_14d,
+    ),
+    OkohaSensorDescription(
+        key="days_to_threshold",
+        translation_key="days_to_threshold",
+        native_unit_of_measurement="d",
+        state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:timer-alert-outline",
+        value_fn=lambda d: d.drift.days_to_threshold,
+    ),
 )
 
 
@@ -292,22 +328,38 @@ class OkohaSensor(CoordinatorEntity[OkohaCoordinator], SensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
-        if self.entity_description.key != "diagnosis":
-            return None
-        diag = self.coordinator.data.diagnosis
-        return {
-            "status_label": diag.status_label,
-            "summary": diag.summary,
-            "messages": diag.messages,
-            "findings": diag.findings,
-            "problem": diag.problem,
-            "starts_per_day": diag.starts_per_day,
-            "runtime_per_start_min": diag.runtime_per_start_min,
-            "hours_since_maintenance": diag.hours_since_maintenance,
-            "days_since_maintenance": diag.days_since_maintenance,
-            "flow_deficit_k": diag.flow_deficit_k,
-            "sun_days": diag.sun_days,
-        }
+        key = self.entity_description.key
+        if key == "diagnosis":
+            diag = self.coordinator.data.diagnosis
+            return {
+                "status_label": diag.status_label,
+                "summary": diag.summary,
+                "messages": diag.messages,
+                "findings": diag.findings,
+                "problem": diag.problem,
+                "starts_per_day": diag.starts_per_day,
+                "runtime_per_start_min": diag.runtime_per_start_min,
+                "hours_since_maintenance": diag.hours_since_maintenance,
+                "days_since_maintenance": diag.days_since_maintenance,
+                "flow_deficit_k": diag.flow_deficit_k,
+                "sun_days": diag.sun_days,
+            }
+        if key == "drift_index":
+            drift = self.coordinator.data.drift
+            return {
+                "status": drift.status,
+                "status_label": drift.status_label,
+                "summary": drift.summary,
+                "anomaly_score": drift.anomaly_score,
+                "forecast_7d": drift.forecast_7d,
+                "forecast_14d": drift.forecast_14d,
+                "days_to_threshold": drift.days_to_threshold,
+                "history": drift.history,
+                "forecast": drift.forecast,
+                "problem": drift.problem,
+                "samples": drift.samples,
+            }
+        return None
 
     @property
     def last_reset(self) -> datetime | None:

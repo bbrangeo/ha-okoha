@@ -57,6 +57,8 @@ MAINTENANCE_DUE = "maintenance_due"
 SHORT_CYCLING = "short_cycling"
 FLOW_TEMPERATURE_LOW = "flow_temperature_low"
 OUTSIDE_SENSOR_SUN = "outside_sensor_sun"
+DRIFT_ANOMALY = "drift_anomaly"
+DRIFT_FORECAST = "drift_forecast"
 
 MESSAGES_FR = {
     FAULT: "Chaudière en défaut : {value}",
@@ -65,6 +67,8 @@ MESSAGES_FR = {
     SHORT_CYCLING: "Cycles courts ({value}) — vérifier l'hystérésis du ballon, la durée minimale et la courbe de chauffe",
     FLOW_TEMPERATURE_LOW: "Départ {value} K sous la consigne depuis des heures — vérifier vanne, circulateur et chaudière",
     OUTSIDE_SENSOR_SUN: "Sonde extérieure incohérente {value} jours (soleil ?) — l'ombrager ou la déplacer au nord",
+    DRIFT_ANOMALY: "Anomalie de dérive détectée (score {value}) — comportement hors de la norme apprise",
+    DRIFT_FORECAST: "Prévision de dérive : seuil d'alerte estimé dans {value} j",
 }
 
 TITLES_FR = {
@@ -74,6 +78,8 @@ TITLES_FR = {
     SHORT_CYCLING: "Cycles courts",
     FLOW_TEMPERATURE_LOW: "Température de départ trop basse",
     OUTSIDE_SENSOR_SUN: "Sonde extérieure au soleil",
+    DRIFT_ANOMALY: "Anomalie de dérive",
+    DRIFT_FORECAST: "Dérive anticipée",
 }
 
 STATUS_LABELS_FR = {
@@ -176,6 +182,9 @@ def evaluate_diagnosis(
     flow_deficit_seconds: float,
     flow_deficit_k: float | None,
     sun_days: int,
+    drift_anomaly_score: float | None = None,
+    drift_days_to_threshold: int | None = None,
+    drift_status: str | None = None,
 ) -> DiagnosisResult:
     findings: list[Finding] = []
 
@@ -247,6 +256,24 @@ def evaluate_diagnosis(
     if sun_days >= AMBIENT_SUN_DAYS:
         findings.append(
             _finding(OUTSIDE_SENSOR_SUN, STATUS_NOTICE, str(sun_days), "system")
+        )
+
+    if drift_anomaly_score is not None and drift_anomaly_score >= 0.6:
+        findings.append(
+            _finding(
+                DRIFT_ANOMALY,
+                STATUS_WARNING if drift_anomaly_score >= 0.85 else STATUS_NOTICE,
+                f"{drift_anomaly_score:.2f}",
+                "ml",
+            )
+        )
+    if (
+        drift_days_to_threshold is not None
+        and 0 < drift_days_to_threshold <= 14
+        and drift_status in ("alert", "fault")
+    ):
+        findings.append(
+            _finding(DRIFT_FORECAST, STATUS_WARNING, str(drift_days_to_threshold), "ml")
         )
 
     status = STATUS_OK

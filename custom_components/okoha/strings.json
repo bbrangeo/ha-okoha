@@ -111,11 +111,29 @@
       },
       "hours_since_maintenance": {
         "name": "Hours since maintenance"
+      },
+      "drift_index": {
+        "name": "Drift index"
+      },
+      "anomaly_score": {
+        "name": "Anomaly score"
+      },
+      "drift_forecast_7d": {
+        "name": "Drift forecast 7d"
+      },
+      "drift_forecast_14d": {
+        "name": "Drift forecast 14d"
+      },
+      "days_to_threshold": {
+        "name": "Days to threshold"
       }
     },
     "binary_sensor": {
       "diagnosis_problem": {
         "name": "Diagnosis problem"
+      },
+      "drift_anomaly": {
+        "name": "Drift anomaly"
       }
     },
     "number": {

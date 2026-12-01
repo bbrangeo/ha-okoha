@@ -7,6 +7,7 @@ requires-python = ">=3.13.2"
 dependencies = [
   "colorlog>=6.9.0",
   "homeassistant>=2025.12.0",
+  "river>=0.27.0",
   "voluptuous>=0.15.2",
 ]
 

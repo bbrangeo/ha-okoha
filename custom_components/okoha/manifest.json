@@ -10,6 +10,8 @@
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/bbrangeo/ha-okoha/issues",
   "quality_scale": "bronze",
-  "requirements": [],
-  "version": "0.3.0"
+  "requirements": [
+    "river>=0.21.0"
+  ],
+  "version": "0.4.0"
 }

@@ -111,11 +111,29 @@
       },
       "hours_since_maintenance": {
         "name": "Heures depuis entretien"
+      },
+      "drift_index": {
+        "name": "Indice de dérive"
+      },
+      "anomaly_score": {
+        "name": "Score d'anomalie"
+      },
+      "drift_forecast_7d": {
+        "name": "Dérive prévue 7 j"
+      },
+      "drift_forecast_14d": {
+        "name": "Dérive prévue 14 j"
+      },
+      "days_to_threshold": {
+        "name": "Jours avant seuil"
       }
     },
     "binary_sensor": {
       "diagnosis_problem": {
         "name": "Problème diagnostic"
+      },
+      "drift_anomaly": {
+        "name": "Anomalie de dérive"
       }
     },
     "number": {
