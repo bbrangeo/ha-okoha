@@ -1,4 +1,4 @@
-"""Diagnostics support for OkoVision."""
+"""Diagnostics support for OkoHA."""
 
 from __future__ import annotations
 

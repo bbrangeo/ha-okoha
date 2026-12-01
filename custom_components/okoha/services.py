@@ -1,4 +1,4 @@
-"""OkoVision services."""
+"""OkoHA services."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                 targets.append(data[DATA_COORDINATOR])
         for coordinator in targets:
             await coordinator.async_recalculate_today()
-            _LOGGER.info("OkoVision recalculate_today done for %s", coordinator.entry.entry_id)
+            _LOGGER.info("OkoHA recalculate_today done for %s", coordinator.entry.entry_id)
 
     hass.services.async_register(
         DOMAIN, SERVICE_RECALCULATE_TODAY, _handle_recalculate, schema=SERVICE_SCHEMA

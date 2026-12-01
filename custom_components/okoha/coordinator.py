@@ -1,4 +1,4 @@
-"""DataUpdateCoordinator for OkoVision KPIs from Modbus-backed HA entities."""
+"""DataUpdateCoordinator for OkoHA KPIs from Modbus-backed HA entities."""
 
 from __future__ import annotations
 
@@ -60,7 +60,7 @@ class DaySnapshot:
 
 
 @dataclass
-class OkovisionData:
+class OkohaData:
     """Latest computed KPIs."""
 
     status_text: str = "Inconnu"
@@ -88,8 +88,8 @@ class OkovisionData:
     extras: dict[str, Any] = field(default_factory=dict)
 
 
-class OkovisionCoordinator(DataUpdateCoordinator[OkovisionData]):
-    """Poll source entities and publish Okovision-style KPIs."""
+class OkohaCoordinator(DataUpdateCoordinator[OkohaData]):
+    """Poll source entities and publish OkoHA-style KPIs."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.entry = entry
@@ -105,7 +105,7 @@ class OkovisionCoordinator(DataUpdateCoordinator[OkovisionData]):
         self._day = DaySnapshot(day=dt_util.now().date())
         self._unsub_states: list[Any] = []
         self._unsub_midnight: Any = None
-        self.data = OkovisionData()
+        self.data = OkohaData()
 
     @property
     def source_entities(self) -> dict[str, str]:
@@ -200,7 +200,7 @@ class OkovisionCoordinator(DataUpdateCoordinator[OkovisionData]):
         dju = calculate_dju(cal[OPT_TREF], self._day.text_max, self._day.text_min)
 
         prev = self.data
-        archived = OkovisionData(
+        archived = OkohaData(
             status_text=prev.status_text,
             status_code=prev.status_code,
             hours_yesterday=hours_today,
@@ -222,7 +222,7 @@ class OkovisionCoordinator(DataUpdateCoordinator[OkovisionData]):
         self.data = archived
         await self.async_request_refresh()
 
-    async def _async_update_data(self) -> OkovisionData:
+    async def _async_update_data(self) -> OkohaData:
         cal = self.calibration()
         sources = self.source_entities
 
@@ -249,7 +249,7 @@ class OkovisionCoordinator(DataUpdateCoordinator[OkovisionData]):
         power = useful_power_kw(mod or 0.0, cal[OPT_NOMINAL_KW], cal[OPT_EFFICIENCY])
 
         prev = self.data
-        return OkovisionData(
+        return OkohaData(
             status_text=status_label(code, BOILER_STATUS_MAP),
             status_code=code,
             modulation=mod,

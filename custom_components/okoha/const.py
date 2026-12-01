@@ -1,6 +1,6 @@
-"""Constants for the OkoVision integration."""
+"""Constants for the OkoHA integration."""
 
-DOMAIN = "okovision"
+DOMAIN = "okoha"
 PLATFORMS = ["sensor", "number"]
 
 DATA_COORDINATOR = "coordinator"
@@ -13,7 +13,7 @@ CONF_MODULATION = "modulation_entity"
 CONF_BOILER_STATE = "boiler_state_entity"
 CONF_SCAN_INTERVAL = "scan_interval"
 
-DEFAULT_NAME = "OkoVision"
+DEFAULT_NAME = "OkoHA"
 DEFAULT_SCAN_INTERVAL = 60
 DEFAULT_PCI = 4.9
 DEFAULT_EFFICIENCY = 89.5
@@ -54,5 +54,5 @@ BOILER_STATUS_MAP: dict[int, str] = {
     12: "Calibration",
 }
 
-DEVICE_MANUFACTURER = "OkoVision"
+DEVICE_MANUFACTURER = "OkoHA"
 DEVICE_MODEL = "Ökofen KPIs (Modbus)"

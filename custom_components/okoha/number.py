@@ -30,19 +30,19 @@ from .const import (
     OPT_SURFACE,
     OPT_TREF,
 )
-from .coordinator import OkovisionCoordinator
+from .coordinator import OkohaCoordinator
 
 
 @dataclass(frozen=True, kw_only=True)
-class OkovisionNumberDescription(NumberEntityDescription):
+class OkohaNumberDescription(NumberEntityDescription):
     """Number tied to an options key."""
 
     option_key: str
     default: float
 
 
-NUMBERS: tuple[OkovisionNumberDescription, ...] = (
-    OkovisionNumberDescription(
+NUMBERS: tuple[OkohaNumberDescription, ...] = (
+    OkohaNumberDescription(
         key="pci",
         translation_key="pci",
         option_key=OPT_PCI,
@@ -54,7 +54,7 @@ NUMBERS: tuple[OkovisionNumberDescription, ...] = (
         mode=NumberMode.BOX,
         icon="mdi:molecule",
     ),
-    OkovisionNumberDescription(
+    OkohaNumberDescription(
         key="efficiency",
         translation_key="efficiency",
         option_key=OPT_EFFICIENCY,
@@ -66,7 +66,7 @@ NUMBERS: tuple[OkovisionNumberDescription, ...] = (
         mode=NumberMode.BOX,
         icon="mdi:percent-outline",
     ),
-    OkovisionNumberDescription(
+    OkohaNumberDescription(
         key="tref",
         translation_key="tref",
         option_key=OPT_TREF,
@@ -79,7 +79,7 @@ NUMBERS: tuple[OkovisionNumberDescription, ...] = (
         icon="mdi:thermometer-lines",
         device_class=None,
     ),
-    OkovisionNumberDescription(
+    OkohaNumberDescription(
         key="surface",
         translation_key="surface",
         option_key=OPT_SURFACE,
@@ -91,7 +91,7 @@ NUMBERS: tuple[OkovisionNumberDescription, ...] = (
         mode=NumberMode.BOX,
         icon="mdi:floor-plan",
     ),
-    OkovisionNumberDescription(
+    OkohaNumberDescription(
         key="kg_per_hour",
         translation_key="kg_per_hour",
         option_key=OPT_KG_PER_HOUR,
@@ -103,7 +103,7 @@ NUMBERS: tuple[OkovisionNumberDescription, ...] = (
         mode=NumberMode.BOX,
         icon="mdi:weight-kilogram",
     ),
-    OkovisionNumberDescription(
+    OkohaNumberDescription(
         key="nominal_kw",
         translation_key="nominal_kw",
         option_key=OPT_NOMINAL_KW,
@@ -122,27 +122,27 @@ NUMBERS: tuple[OkovisionNumberDescription, ...] = (
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
-    coordinator: OkovisionCoordinator = hass.data[DOMAIN][entry.entry_id][DATA_COORDINATOR]
-    async_add_entities(OkovisionNumber(coordinator, entry, desc) for desc in NUMBERS)
+    coordinator: OkohaCoordinator = hass.data[DOMAIN][entry.entry_id][DATA_COORDINATOR]
+    async_add_entities(OkohaNumber(coordinator, entry, desc) for desc in NUMBERS)
 
 
-class OkovisionNumber(NumberEntity):
+class OkohaNumber(NumberEntity):
     """Calibration value persisted in config entry options."""
 
-    entity_description: OkovisionNumberDescription
+    entity_description: OkohaNumberDescription
     _attr_has_entity_name = True
 
     def __init__(
         self,
-        coordinator: OkovisionCoordinator,
+        coordinator: OkohaCoordinator,
         entry: ConfigEntry,
-        description: OkovisionNumberDescription,
+        description: OkohaNumberDescription,
     ) -> None:
         self.coordinator = coordinator
         self.entry = entry
         self.entity_description = description
         self._attr_unique_id = f"{entry.entry_id}_{description.key}"
-        name = entry.data.get(CONF_NAME, "OkoVision")
+        name = entry.data.get(CONF_NAME, "OkoHA")
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
             name=name,

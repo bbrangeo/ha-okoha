@@ -1,9 +1,9 @@
 /**
- * Minimal Lovelace card for OkoVision KPIs.
- * type: custom:okovision-card
- * entity_prefix: sensor.okovision_  (optional — auto from device name)
+ * Minimal Lovelace card for OkoHA KPIs.
+ * type: custom:okoha-card
+ * entity_prefix: sensor.okoha_  (optional — auto from device name)
  */
-class OkovisionCard extends HTMLElement {
+class OkohaCard extends HTMLElement {
   setConfig(config) {
     if (!config) throw new Error("Invalid config");
     this._config = config;
@@ -29,7 +29,7 @@ class OkovisionCard extends HTMLElement {
 
   _render() {
     if (!this._hass || !this._config) return;
-    const p = this._config.prefix || "sensor.okovision";
+    const p = this._config.prefix || "sensor.okoha";
     // Prefer explicit entity map, else guess from common keys after first setup
     const e = this._config.entities || {};
     const pick = (key, fallback) => e[key] || fallback;
@@ -47,7 +47,7 @@ class OkovisionCard extends HTMLElement {
     // Auto-discover if no entities map: find sensors containing keys
     if (!this._config.entities) {
       const ids = Object.keys(this._hass.states).filter((id) =>
-        id.startsWith("sensor.") && id.includes("okovision")
+        id.startsWith("sensor.") && id.includes("okoha")
       );
       const find = (...parts) =>
         ids.find((id) => parts.every((p) => id.includes(p))) || null;
@@ -62,7 +62,7 @@ class OkovisionCard extends HTMLElement {
 
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     this.shadowRoot.innerHTML = `
-      <ha-card header="${this._config.title || "OkoVision"}">
+      <ha-card header="${this._config.title || "OkoHA"}">
         <style>
           .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 16px 16px; }
           .tile { background: var(--secondary-background-color); border-radius: 8px; padding: 10px 12px; }
@@ -90,14 +90,14 @@ class OkovisionCard extends HTMLElement {
   }
 
   static getStubConfig() {
-    return { title: "OkoVision", entities: {} };
+    return { title: "OkoHA", entities: {} };
   }
 }
 
-customElements.define("okovision-card", OkovisionCard);
+customElements.define("okoha-card", OkohaCard);
 window.customCards = window.customCards || [];
 window.customCards.push({
-  type: "okovision-card",
-  name: "OkoVision Card",
-  description: "KPIs Ökofen type Okovision (Modbus)",
+  type: "okoha-card",
+  name: "OkoHA Card",
+  description: "KPIs Ökofen type OkoHA (Modbus)",
 });

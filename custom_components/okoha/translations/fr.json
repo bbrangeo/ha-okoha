@@ -2,8 +2,8 @@
   "config": {
     "step": {
       "user": {
-        "title": "OkoVision",
-        "description": "Sélectionnez les entités Ökofen (Modbus) pour calculer les KPIs type Okovision.",
+        "title": "OkoHA",
+        "description": "Sélectionnez les entités Ökofen (Modbus) pour calculer les KPIs type OkoHA.",
         "data": {
           "name": "Nom",
           "burner_hours_entity": "Heures brûleur",
@@ -16,7 +16,7 @@
       }
     },
     "abort": {
-      "already_configured": "Cette instance OkoVision est déjà configurée"
+      "already_configured": "Cette instance OkoHA est déjà configurée"
     }
   },
   "options": {

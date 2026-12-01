@@ -1,4 +1,4 @@
-"""OkoVision Home Assistant integration — Okovision-style KPIs from Modbus entities."""
+"""OkoHA Home Assistant integration — OkoHA-style KPIs from Modbus entities."""
 
 from __future__ import annotations
 
@@ -8,17 +8,17 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
 from .const import DATA_COORDINATOR, DOMAIN, PLATFORMS
-from .coordinator import OkovisionCoordinator
+from .coordinator import OkohaCoordinator
 from .services import async_setup_services, async_unload_services
 
 _LOGGER = logging.getLogger(__name__)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Set up OkoVision from a config entry."""
+    """Set up OkoHA from a config entry."""
     hass.data.setdefault(DOMAIN, {})
 
-    coordinator = OkovisionCoordinator(hass, entry)
+    coordinator = OkohaCoordinator(hass, entry)
     await coordinator.async_setup()
 
     hass.data[DOMAIN][entry.entry_id] = {DATA_COORDINATOR: coordinator}
@@ -30,7 +30,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Unload OkoVision."""
+    """Unload OkoHA."""
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unload_ok:
         data = hass.data[DOMAIN].pop(entry.entry_id, None)
@@ -51,7 +51,7 @@ async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> Non
     data = hass.data.get(DOMAIN, {}).get(entry.entry_id)
     if not data:
         return
-    coordinator: OkovisionCoordinator = data[DATA_COORDINATOR]
+    coordinator: OkohaCoordinator = data[DATA_COORDINATOR]
     interval = entry.options.get(
         CONF_SCAN_INTERVAL, entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
     )

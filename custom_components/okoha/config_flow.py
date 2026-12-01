@@ -1,4 +1,4 @@
-"""Config and options flows for OkoVision."""
+"""Config and options flows for OkoHA."""
 
 from __future__ import annotations
 
@@ -104,8 +104,8 @@ def _options_schema(defaults: dict[str, Any]) -> vol.Schema:
     )
 
 
-class OkovisionConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
-    """Handle a config flow for OkoVision."""
+class OkohaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
+    """Handle a config flow for OkoHA."""
 
     VERSION = 1
 
@@ -135,10 +135,10 @@ class OkovisionConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     @staticmethod
     @callback
     def async_get_options_flow(config_entry: config_entries.ConfigEntry):
-        return OkovisionOptionsFlow(config_entry)
+        return OkohaOptionsFlow(config_entry)
 
 
-class OkovisionOptionsFlow(config_entries.OptionsFlow):
+class OkohaOptionsFlow(config_entries.OptionsFlow):
     """Calibration and scan options."""
 
     def __init__(self, entry: config_entries.ConfigEntry) -> None:

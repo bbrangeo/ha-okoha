@@ -4,7 +4,7 @@ recalculate_today:
   fields:
     entry_id:
       name: Config entry id
-      description: Optional. If omitted, all OkoVision instances are recalculated.
+      description: Optional. If omitted, all OkoHA instances are recalculated.
       required: false
       selector:
         text:

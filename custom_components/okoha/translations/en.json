@@ -2,8 +2,8 @@
   "config": {
     "step": {
       "user": {
-        "title": "OkoVision",
-        "description": "Select Modbus-backed Ökofen entities used to compute Okovision-style KPIs.",
+        "title": "OkoHA",
+        "description": "Select Modbus-backed Ökofen entities used to compute OkoHA-style KPIs.",
         "data": {
           "name": "Name",
           "burner_hours_entity": "Burner hours",
@@ -16,7 +16,7 @@
       }
     },
     "abort": {
-      "already_configured": "This OkoVision instance is already configured"
+      "already_configured": "This OkoHA instance is already configured"
     }
   },
   "options": {

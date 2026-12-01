@@ -1,4 +1,4 @@
-"""Unit tests for OkoVision KPI formulas (no Home Assistant install required)."""
+"""Unit tests for OkoHA KPI formulas (no Home Assistant install required)."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import importlib.util
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CC = ROOT / "custom_components" / "okovision"
+CC = ROOT / "custom_components" / "okoha"
 
 
 def _load(name: str, path: Path):
@@ -17,8 +17,8 @@ def _load(name: str, path: Path):
     return mod
 
 
-calc = _load("okovision_calc", CC / "calc.py")
-const = _load("okovision_const", CC / "const.py")
+calc = _load("okoha_calc", CC / "calc.py")
+const = _load("okoha_const", CC / "const.py")
 
 
 def test_dju_classic():

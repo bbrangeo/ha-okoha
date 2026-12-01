@@ -40,7 +40,7 @@ def useful_power_kw(modulation_pct: float, nominal_kw: float, efficiency_pct: fl
 
 
 def grams_per_dju_m2(consumption_kg: float, dju: float, surface_m2: float) -> float | None:
-    """Okovision-style intensity: g / DJU / m²."""
+    """OkoHA intensity: g / DJU / m²."""
     if dju <= 0 or surface_m2 <= 0:
         return None
     return round2((consumption_kg * 1000.0) / dju / surface_m2)

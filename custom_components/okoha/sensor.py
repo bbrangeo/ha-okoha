@@ -1,4 +1,4 @@
-"""OkoVision KPI sensors."""
+"""OkoHA KPI sensors."""
 
 from __future__ import annotations
 
@@ -27,25 +27,25 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import CONF_NAME, DATA_COORDINATOR, DEVICE_MANUFACTURER, DEVICE_MODEL, DOMAIN
-from .coordinator import OkovisionCoordinator, OkovisionData
+from .coordinator import OkohaCoordinator, OkohaData
 
 
 @dataclass(frozen=True, kw_only=True)
-class OkovisionSensorDescription(SensorEntityDescription):
+class OkohaSensorDescription(SensorEntityDescription):
     """Sensor description with value extractor."""
 
-    value_fn: Callable[[OkovisionData], Any]
-    last_reset_fn: Callable[[OkovisionData], datetime | None] | None = None
+    value_fn: Callable[[OkohaData], Any]
+    last_reset_fn: Callable[[OkohaData], datetime | None] | None = None
 
 
-SENSORS: tuple[OkovisionSensorDescription, ...] = (
-    OkovisionSensorDescription(
+SENSORS: tuple[OkohaSensorDescription, ...] = (
+    OkohaSensorDescription(
         key="status_text",
         translation_key="status_text",
         icon="mdi:state-machine",
         value_fn=lambda d: d.status_text,
     ),
-    OkovisionSensorDescription(
+    OkohaSensorDescription(
         key="power_kw",
         translation_key="power_kw",
         native_unit_of_measurement=UnitOfPower.KILO_WATT,
@@ -54,7 +54,7 @@ SENSORS: tuple[OkovisionSensorDescription, ...] = (
         icon="mdi:lightning-bolt",
         value_fn=lambda d: d.power_kw,
     ),
-    OkovisionSensorDescription(
+    OkohaSensorDescription(
         key="hours_today",
         translation_key="hours_today",
         native_unit_of_measurement=UnitOfTime.HOURS,
@@ -63,7 +63,7 @@ SENSORS: tuple[OkovisionSensorDescription, ...] = (
         value_fn=lambda d: d.hours_today,
         last_reset_fn=lambda d: d.last_reset,
     ),
-    OkovisionSensorDescription(
+    OkohaSensorDescription(
         key="cycles_today",
         translation_key="cycles_today",
         state_class=SensorStateClass.TOTAL,
@@ -71,7 +71,7 @@ SENSORS: tuple[OkovisionSensorDescription, ...] = (
         value_fn=lambda d: d.cycles_today,
         last_reset_fn=lambda d: d.last_reset,
     ),
-    OkovisionSensorDescription(
+    OkohaSensorDescription(
         key="pellets_kg_today",
         translation_key="pellets_kg_today",
         native_unit_of_measurement=UnitOfMass.KILOGRAMS,
@@ -81,7 +81,7 @@ SENSORS: tuple[OkovisionSensorDescription, ...] = (
         value_fn=lambda d: d.pellets_kg_today,
         last_reset_fn=lambda d: d.last_reset,
     ),
-    OkovisionSensorDescription(
+    OkohaSensorDescription(
         key="energy_kwh_today",
         translation_key="energy_kwh_today",
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
@@ -91,7 +91,7 @@ SENSORS: tuple[OkovisionSensorDescription, ...] = (
         value_fn=lambda d: d.energy_kwh_today,
         last_reset_fn=lambda d: d.last_reset,
     ),
-    OkovisionSensorDescription(
+    OkohaSensorDescription(
         key="dju_today",
         translation_key="dju_today",
         native_unit_of_measurement="DJU",
@@ -99,7 +99,7 @@ SENSORS: tuple[OkovisionSensorDescription, ...] = (
         icon="mdi:snowflake-thermometer",
         value_fn=lambda d: d.dju_today,
     ),
-    OkovisionSensorDescription(
+    OkohaSensorDescription(
         key="g_per_dju_m2",
         translation_key="g_per_dju_m2",
         native_unit_of_measurement="g/DJU/m²",
@@ -107,7 +107,7 @@ SENSORS: tuple[OkovisionSensorDescription, ...] = (
         icon="mdi:home-analytics",
         value_fn=lambda d: d.g_per_dju_m2,
     ),
-    OkovisionSensorDescription(
+    OkohaSensorDescription(
         key="text_min_today",
         translation_key="text_min_today",
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
@@ -115,7 +115,7 @@ SENSORS: tuple[OkovisionSensorDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=lambda d: d.text_min_today,
     ),
-    OkovisionSensorDescription(
+    OkohaSensorDescription(
         key="text_max_today",
         translation_key="text_max_today",
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
@@ -123,7 +123,7 @@ SENSORS: tuple[OkovisionSensorDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=lambda d: d.text_max_today,
     ),
-    OkovisionSensorDescription(
+    OkohaSensorDescription(
         key="pellets_kg_yesterday",
         translation_key="pellets_kg_yesterday",
         native_unit_of_measurement=UnitOfMass.KILOGRAMS,
@@ -132,7 +132,7 @@ SENSORS: tuple[OkovisionSensorDescription, ...] = (
         icon="mdi:sack",
         value_fn=lambda d: d.pellets_kg_yesterday,
     ),
-    OkovisionSensorDescription(
+    OkohaSensorDescription(
         key="energy_kwh_yesterday",
         translation_key="energy_kwh_yesterday",
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
@@ -141,14 +141,14 @@ SENSORS: tuple[OkovisionSensorDescription, ...] = (
         icon="mdi:fire",
         value_fn=lambda d: d.energy_kwh_yesterday,
     ),
-    OkovisionSensorDescription(
+    OkohaSensorDescription(
         key="cycles_yesterday",
         translation_key="cycles_yesterday",
         state_class=SensorStateClass.TOTAL,
         icon="mdi:sync",
         value_fn=lambda d: d.cycles_yesterday,
     ),
-    OkovisionSensorDescription(
+    OkohaSensorDescription(
         key="dju_yesterday",
         translation_key="dju_yesterday",
         native_unit_of_measurement="DJU",
@@ -162,26 +162,26 @@ SENSORS: tuple[OkovisionSensorDescription, ...] = (
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
-    coordinator: OkovisionCoordinator = hass.data[DOMAIN][entry.entry_id][DATA_COORDINATOR]
-    async_add_entities(OkovisionSensor(coordinator, entry, desc) for desc in SENSORS)
+    coordinator: OkohaCoordinator = hass.data[DOMAIN][entry.entry_id][DATA_COORDINATOR]
+    async_add_entities(OkohaSensor(coordinator, entry, desc) for desc in SENSORS)
 
 
-class OkovisionSensor(CoordinatorEntity[OkovisionCoordinator], SensorEntity):
+class OkohaSensor(CoordinatorEntity[OkohaCoordinator], SensorEntity):
     """KPI sensor backed by the coordinator."""
 
-    entity_description: OkovisionSensorDescription
+    entity_description: OkohaSensorDescription
     _attr_has_entity_name = True
 
     def __init__(
         self,
-        coordinator: OkovisionCoordinator,
+        coordinator: OkohaCoordinator,
         entry: ConfigEntry,
-        description: OkovisionSensorDescription,
+        description: OkohaSensorDescription,
     ) -> None:
         super().__init__(coordinator)
         self.entity_description = description
         self._attr_unique_id = f"{entry.entry_id}_{description.key}"
-        name = entry.data.get(CONF_NAME, "OkoVision")
+        name = entry.data.get(CONF_NAME, "OkoHA")
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
             name=name,

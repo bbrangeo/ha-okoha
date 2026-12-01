@@ -1,12 +1,12 @@
 {
-  "domain": "okovision",
-  "name": "OkoVision",
+  "domain": "okoha",
+  "name": "OkoHA",
   "codeowners": ["@bbrangeo"],
   "config_flow": true,
-  "documentation": "https://github.com/bbrangeo/ha-okovision",
+  "documentation": "https://github.com/bbrangeo/ha-okoha",
   "integration_type": "device",
   "iot_class": "calculated",
-  "issue_tracker": "https://github.com/bbrangeo/ha-okovision/issues",
+  "issue_tracker": "https://github.com/bbrangeo/ha-okoha/issues",
   "quality_scale": "bronze",
   "requirements": [],
   "version": "0.1.0"
