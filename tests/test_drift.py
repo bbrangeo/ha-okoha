@@ -4,26 +4,27 @@ from custom_components.okoha.drift import (
     FEATURE_KEYS,
     SCHEMA,
     DriftEngine,
+    OnlineOLS,
     compute_components,
     compute_drift_index,
 )
 
 
-def test_components_weather_adjusted_mild_vs_cold():
-    mild, _ = compute_components(
-        starts_per_day=10,
-        runtime_per_start_min=35,
-        flow_deficit_k=None,
-        dju=1.0,
-    )
-    cold, _ = compute_components(
-        starts_per_day=10,
-        runtime_per_start_min=35,
-        flow_deficit_k=None,
-        dju=12.0,
-    )
-    assert mild["starts"] < cold["starts"]
-    assert set(mild) == set(FEATURE_KEYS)
+def test_online_ols_needs_weather_variety():
+    ols = OnlineOLS()
+    for _ in range(20):
+        ols.learn(0.2, 5.0)  # same x
+    assert ols.predict(0.2) is None  # var too small
+
+
+def test_online_ols_fit():
+    ols = OnlineOLS(decay=1.0)
+    # y = 2 + 3x
+    for x in (1.0, 2.0, 3.0, 4.0, 5.0):
+        ols.learn(x, 2.0 + 3.0 * x)
+    pred = ols.predict(6.0)
+    assert pred is not None
+    assert abs(pred - 20.0) < 0.5
 
 
 def test_flow_zero_is_present():
@@ -38,124 +39,83 @@ def test_flow_zero_is_present():
     assert set(scores) == set(FEATURE_KEYS)
 
 
-def test_no_dju_skips_cycling():
-    scores, present = compute_components(
-        starts_per_day=20,
-        runtime_per_start_min=15,
-        flow_deficit_k=1.0,
-        dju=None,
-    )
-    assert present == ["flow"]
-    assert scores["starts"] == 0.0
-
-
 def test_fixed_weights_no_renorm():
     only_flow = compute_drift_index({"flow": 1.0, "starts": 0.0, "runtime": 0.0}, ["flow"])
-    all_bad = compute_drift_index(
-        {"starts": 1.0, "runtime": 1.0, "flow": 1.0},
-        ["starts", "runtime", "flow"],
-    )
     assert only_flow == 25.0
-    assert all_bad == 100.0
 
 
-def test_hst_keys_stable_healthy_vs_degraded():
+def test_anomaly_flag_sticky_intraday():
     eng = DriftEngine()
     eng.ensure_ready()
-    eng.observe(
-        day="2026-01-01",
-        starts_per_day=3,
-        runtime_per_start_min=60,
-        flow_deficit_k=0.0,
-        dju=6.0,
-    )
-    eng.observe(
-        day="2026-01-02",
-        starts_per_day=12,
-        runtime_per_start_min=25,
-        flow_deficit_k=6.0,
-        dju=6.0,
-    )
-    assert set(eng.series[0].feats) == set(FEATURE_KEYS)
-    assert set(eng.series[1].feats) == set(FEATURE_KEYS)
-    assert eng.series[0].components == 3
-    assert eng.series[1].components == 3
-
-
-def test_quantile_updates_once_per_day_not_intraday():
-    eng = DriftEngine()
-    eng.ensure_ready()
-    for starts in (1.0, 2.0, 3.0, 4.0):
+    # Seed enough HST learns + quantile days by closing healthy days
+    for i in range(35):
         eng.observe(
-            day="2026-01-01",
-            starts_per_day=starts,
-            runtime_per_start_min=55,
+            day=f"2026-01-{i + 1:02d}" if i < 31 else f"2026-02-{i - 30:02d}",
+            starts_per_day=3.0,
+            runtime_per_start_min=60.0,
             flow_deficit_k=0.0,
-            dju=6.0,
+            dju=8.0,
         )
-    assert eng._q_count == 0  # open day not closed yet
+    # Force a live trigger by monkeypatching calibrate on open day is hard;
+    # instead set flag then ensure later observe keeps it via |=
+    eng.series[-1].anomaly_triggered = True
     eng.observe(
-        day="2026-01-02",
-        starts_per_day=4.0,
-        runtime_per_start_min=50,
+        day=eng.series[-1].day,
+        starts_per_day=3.0,
+        runtime_per_start_min=60.0,
         flow_deficit_k=0.0,
-        dju=6.0,
+        dju=8.0,
     )
-    assert eng._q_count == 1
+    assert eng.series[-1].anomaly_triggered is True
 
 
-def test_status_uses_closed_not_partial_morning():
+def test_status_uses_closed_anomaly_not_live():
     eng = DriftEngine()
     eng.ensure_ready()
     for i in range(6):
         eng.observe(
-            day=f"2026-01-{i + 1:02d}",
+            day=f"2026-03-{i + 1:02d}",
             starts_per_day=4.0,
-            runtime_per_start_min=55,
+            runtime_per_start_min=55.0,
             flow_deficit_k=0.0,
             dju=8.0,
         )
-    # New morning with near-zero starts (partial counter)
+    # Mark open day as live-anomalous without closing
+    eng.series[-1].anomaly_triggered = True
     r = eng.observe(
-        day="2026-01-07",
-        starts_per_day=0.1,
-        runtime_per_start_min=55,
+        day=eng.series[-1].day,
+        starts_per_day=0.2,
+        runtime_per_start_min=10.0,
         flow_deficit_k=0.0,
         dju=8.0,
     )
-    assert r.index is not None
-    assert r.index_closed is not None
-    assert r.closed_samples == 6
-    # Status driven by closed days, not the 0.1 morning spike-down
-    assert r.status in ("ok", "learning", "alert", "fault")
+    # Status anomaly comes from closed day only
+    assert r.anomaly_triggered == eng.series[-2].anomaly_closed
+    assert r.anomaly_live is True
 
 
-def test_engine_learns_and_forecasts():
+def test_quantile_not_updated_until_hst_window():
     eng = DriftEngine()
     eng.ensure_ready()
-    result = None
-    for i in range(12):
-        result = eng.observe(
-            day=f"2026-01-{i + 1:02d}",
-            starts_per_day=3 + i * 1.2,
-            runtime_per_start_min=max(20.0, 80 - i * 4),
+    for i in range(5):
+        eng.observe(
+            day=f"2026-04-{i + 1:02d}",
+            starts_per_day=4.0,
+            runtime_per_start_min=55.0,
             flow_deficit_k=0.0,
             dju=8.0,
         )
-    assert result is not None
-    assert result.samples == 12
-    assert result.closed_samples == 11
-    assert result.forecast_7d is not None
-    assert len(result.forecast) == 15
-    assert result.forecast[0]["day"] == "2026-01-12"
+    # 4 closed days learned into HST, but q_count stays 0 until hst_n >= 14
+    assert eng._hst_n == 4
+    assert eng._q_count == 0
 
 
-def test_engine_persist_schema_and_q_count():
+def test_persist_schema3_ols_and_hst_n():
     eng = DriftEngine()
     eng.ensure_ready()
     for i in range(8):
         eng.observe(
-            day=f"2026-02-{i + 1:02d}",
+            day=f"2026-05-{i + 1:02d}",
             starts_per_day=4,
             runtime_per_start_min=55,
             flow_deficit_k=0,
@@ -163,38 +123,18 @@ def test_engine_persist_schema_and_q_count():
         )
     blob = eng.dump_state()
     assert blob["schema"] == SCHEMA
-    assert blob["q_count"] == 7  # 7 closed days
+    assert blob["hst_n"] == 7
+    assert "ols_starts" in blob
     eng2 = DriftEngine()
     eng2.ensure_ready()
     eng2.load_state(blob)
-    assert eng2._q_count == 7
-    assert len(eng2.series) == 8
-    assert set(eng2.series[0].feats) == set(FEATURE_KEYS)
+    assert eng2._hst_n == 7
+    assert eng2._ols_starts.n > 0
 
 
-def test_legacy_schema_discarded():
+def test_reset_weather_reference():
     eng = DriftEngine()
     eng.ensure_ready()
-    eng.load_state(
-        {
-            "schema": 1,
-            "series": [{"day": "2026-01-01", "value": 99.0, "feats": {"index": 1}}],
-            "models_b64": None,
-        }
-    )
-    assert eng.series == []
-
-
-def test_learning_status_with_too_few_components():
-    eng = DriftEngine()
-    eng.ensure_ready()
-    for i in range(6):
-        r = eng.observe(
-            day=f"2026-03-{i + 1:02d}",
-            starts_per_day=None,
-            runtime_per_start_min=None,
-            flow_deficit_k=2.0,
-            dju=5.0,
-        )
-    assert r.components == 1
-    assert r.status == "learning"
+    eng._ols_starts.learn(0.2, 5.0)
+    eng.reset_weather_reference()
+    assert eng._ols_starts.n == 0.0

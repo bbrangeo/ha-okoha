@@ -59,7 +59,20 @@ maintenance_done:
   name: Entretien effectué
   description: >
     Remet à zéro le compteur d'entretien (heures brûleur + date) après un
-    nettoyage ou une visite. Efface aussi l'alerte entretien.
+    nettoyage ou une visite. Efface aussi l'alerte entretien et réinitialise
+    la référence météo du modèle de dérive.
+  fields:
+    entry_id:
+      name: Config entry id
+      required: false
+      selector:
+        text:
+
+reset_drift_reference:
+  name: Réinitialiser référence dérive
+  description: >
+    Efface les courbes d'attente DJU apprises (OnlineOLS) pour reconstruire
+    une référence saine — typiquement juste après un entretien.
   fields:
     entry_id:
       name: Config entry id

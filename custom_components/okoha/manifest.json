@@ -13,5 +13,5 @@
   "requirements": [
     "river>=0.21.0"
   ],
-  "version": "0.4.2"
+  "version": "0.4.3"
 }

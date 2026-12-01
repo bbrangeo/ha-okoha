@@ -353,6 +353,7 @@ class OkohaSensor(CoordinatorEntity[OkohaCoordinator], SensorEntity):
                 "index_closed": drift.index_closed,
                 "anomaly_score": drift.anomaly_score,
                 "anomaly_triggered": drift.anomaly_triggered,
+                "anomaly_live": drift.anomaly_live,
                 "forecast_7d": drift.forecast_7d,
                 "forecast_14d": drift.forecast_14d,
                 "days_to_threshold": drift.days_to_threshold,

@@ -16,6 +16,7 @@ SERVICE_RECALCULATE_TODAY = "recalculate_today"
 SERVICE_ADD_PELLET_DELIVERY = "add_pellet_delivery"
 SERVICE_CLEAR_PELLET_DELIVERIES = "clear_pellet_deliveries"
 SERVICE_MAINTENANCE_DONE = "maintenance_done"
+SERVICE_RESET_DRIFT_REFERENCE = "reset_drift_reference"
 
 SERVICE_SCHEMA = vol.Schema({vol.Optional("entry_id"): cv.string})
 
@@ -63,6 +64,10 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         for coordinator in _coordinators(hass, call.data.get("entry_id")):
             await coordinator.async_maintenance_done()
 
+    async def _handle_reset_drift_reference(call: ServiceCall) -> None:
+        for coordinator in _coordinators(hass, call.data.get("entry_id")):
+            await coordinator.async_reset_drift_reference()
+
     hass.services.async_register(
         DOMAIN, SERVICE_RECALCULATE_TODAY, _handle_recalculate, schema=SERVICE_SCHEMA
     )
@@ -81,6 +86,12 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         _handle_maintenance_done,
         schema=SERVICE_SCHEMA,
     )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_RESET_DRIFT_REFERENCE,
+        _handle_reset_drift_reference,
+        schema=SERVICE_SCHEMA,
+    )
 
 
 async def async_unload_services(hass: HomeAssistant) -> None:
@@ -90,6 +101,7 @@ async def async_unload_services(hass: HomeAssistant) -> None:
         SERVICE_ADD_PELLET_DELIVERY,
         SERVICE_CLEAR_PELLET_DELIVERIES,
         SERVICE_MAINTENANCE_DONE,
+        SERVICE_RESET_DRIFT_REFERENCE,
     ):
         if hass.services.has_service(DOMAIN, name):
             hass.services.async_remove(DOMAIN, name)

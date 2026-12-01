@@ -206,6 +206,15 @@ class OkohaCoordinator(DataUpdateCoordinator[OkohaData]):
         self._unsub_midnight = async_track_time_change(
             self.hass, _on_midnight, hour=0, minute=0, second=5
         )
+
+        @callback
+        def _on_eod(_now: datetime) -> None:
+            # Capture near-final daily counters before midnight roll
+            self.hass.async_create_task(self.async_request_refresh())
+
+        self._unsub_states.append(
+            async_track_time_change(self.hass, _on_eod, hour=23, minute=59, second=0)
+        )
         await self.async_config_entry_first_refresh()
         await self._async_persist()
 
@@ -828,10 +837,17 @@ class OkohaCoordinator(DataUpdateCoordinator[OkohaData]):
         self._maintenance_ts = now_ts
         self._flow_deficit_seconds = 0.0
         self._flow_deficit_k = None
+        await self.hass.async_add_executor_job(self._drift.reset_weather_reference)
         await self._async_persist()
         await self.async_request_refresh()
         _LOGGER.info(
-            "Maintenance marked done hours_base=%s ts=%s",
+            "Maintenance marked done hours_base=%s ts=%s (weather reference reset)",
             self._maintenance_hours_base,
             self._maintenance_ts,
         )
+
+    async def async_reset_drift_reference(self) -> None:
+        """Reset OnlineOLS weather priors used by the drift index."""
+        await self.hass.async_add_executor_job(self._drift.reset_weather_reference)
+        await self._async_persist()
+        await self.async_request_refresh()
