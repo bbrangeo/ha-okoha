@@ -67,10 +67,15 @@ def grams_per_dju_m2(consumption_kg: float, dju: float, surface_m2: float) -> fl
 
 
 def status_label(code: int | None, mapping: dict[int, str]) -> str:
-    """Human-readable boiler FA status."""
+    """Human-readable boiler FA status (Modbus FA State / pe1.L_state)."""
     if code is None:
         return "Inconnu"
-    return mapping.get(code, f"Inconnu ({code})")
+    if code in mapping:
+        return mapping[code]
+    # HomeAutomation V2.08: codes 13..99 are Off / standby
+    if 13 <= code <= 99:
+        return "Attente"
+    return f"Inconnu ({code})"
 
 
 def fifo_price_eur_per_kg(

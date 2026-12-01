@@ -32,6 +32,7 @@ from .calc import (
 from .const import (
     BOILER_STATUS_MAP,
     CONF_BOILER_STATE,
+    CONF_BOILER_STATUS_TEXT,
     CONF_BURNER_HOURS,
     CONF_BURNER_STARTS,
     CONF_CIRCUIT_PUMP,
@@ -167,7 +168,13 @@ class OkohaCoordinator(DataUpdateCoordinator[OkohaData]):
             CONF_MODULATION: data[CONF_MODULATION],
             CONF_BOILER_STATE: data[CONF_BOILER_STATE],
         }
-        for key in (CONF_FLOW_TEMP, CONF_FLOW_SETPOINT, CONF_CIRCUIT_PUMP, CONF_ERROR_1):
+        for key in (
+            CONF_FLOW_TEMP,
+            CONF_FLOW_SETPOINT,
+            CONF_CIRCUIT_PUMP,
+            CONF_ERROR_1,
+            CONF_BOILER_STATUS_TEXT,
+        ):
             out[key] = data.get(key) or DEFAULT_SOURCE_ENTITIES[key]
         return out
 
@@ -628,7 +635,9 @@ class OkohaCoordinator(DataUpdateCoordinator[OkohaData]):
 
         now = dt_util.now()
         now_ts = now.timestamp()
-        status_text = status_label(code, BOILER_STATUS_MAP)
+        # Prefer JSON L_statetext when dual-mode entity is available
+        json_text = self._text_state(sources.get(CONF_BOILER_STATUS_TEXT, ""))
+        status_text = json_text or status_label(code, BOILER_STATUS_MAP)
         self._track_outdoor(text, now_ts, now.date().isoformat())
         self._track_flow(sources, now_ts)
         if self._maintenance_hours_base is None and hours is not None:

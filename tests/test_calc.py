@@ -51,7 +51,10 @@ def test_intensity():
 
 def test_status():
     assert calc.status_label(5, const.BOILER_STATUS_MAP) == "Fin combustion"
-    assert calc.status_label(99, const.BOILER_STATUS_MAP) == "Inconnu (99)"
+    assert calc.status_label(99, const.BOILER_STATUS_MAP) == "Attente"
+    assert calc.status_label(42, const.BOILER_STATUS_MAP) == "Attente"
+    assert calc.status_label(150, const.BOILER_STATUS_MAP) == "Verrouillage chaudière"
+    assert calc.status_label(200, const.BOILER_STATUS_MAP) == "Inconnu (200)"
 
 
 def test_fifo_price_nicouchot_example():
