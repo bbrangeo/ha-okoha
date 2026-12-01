@@ -23,6 +23,15 @@ Pellet mass is **estimated** as `burner hours × kg/h` (calibrate `kg/h`). Flame
 
 ### FIFO deliveries
 
+Lovelace card (formulaire) :
+
+```yaml
+type: custom:okoha-delivery-card
+title: Livraison pellets
+```
+
+Ou service :
+
 ```yaml
 service: okoha.add_pellet_delivery
 data:
