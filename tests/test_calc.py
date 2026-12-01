@@ -10,9 +10,13 @@ CC = ROOT / "custom_components" / "okoha"
 
 
 def _load(name: str, path: Path):
+    import sys
+
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
     assert spec.loader is not None
+    # dataclasses need the module registered before exec (Python 3.14+)
+    sys.modules[name] = mod
     spec.loader.exec_module(mod)
     return mod
 
