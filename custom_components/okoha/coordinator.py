@@ -13,6 +13,7 @@ from homeassistant.helpers.event import (
     async_track_state_change_event,
     async_track_time_change,
 )
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
@@ -49,6 +50,7 @@ from .const import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+STORAGE_VERSION = 1
 
 
 @dataclass
@@ -79,7 +81,6 @@ class OkohaData:
     text_min_today: float | None = None
     text_max_today: float | None = None
     g_per_dju_m2: float | None = None
-    # J-1 archived at midnight
     hours_yesterday: float | None = None
     cycles_yesterday: float | None = None
     pellets_kg_yesterday: float | None = None
@@ -106,8 +107,10 @@ class OkohaCoordinator(DataUpdateCoordinator[OkohaData]):
             update_interval=timedelta(seconds=interval),
         )
         self._day = DaySnapshot(day=dt_util.now().date())
+        self._store = Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}")
         self._unsub_states: list[Any] = []
         self._unsub_midnight: Any = None
+        self._persist_pending = False
         self.data = OkohaData()
 
     @property
@@ -133,7 +136,8 @@ class OkohaCoordinator(DataUpdateCoordinator[OkohaData]):
         }
 
     async def async_setup(self) -> None:
-        """Wire state listeners and midnight rollover."""
+        """Restore persisted day, wire listeners, first refresh."""
+        await self._async_restore_or_bootstrap()
         entities = list(self.source_entities.values())
 
         @callback
@@ -152,8 +156,10 @@ class OkohaCoordinator(DataUpdateCoordinator[OkohaData]):
             self.hass, _on_midnight, hour=0, minute=0, second=5
         )
         await self.async_config_entry_first_refresh()
+        await self._async_persist()
 
     async def async_shutdown(self) -> None:
+        await self._async_persist()
         for unsub in self._unsub_states:
             unsub()
         self._unsub_states.clear()
@@ -170,19 +176,203 @@ class OkohaCoordinator(DataUpdateCoordinator[OkohaData]):
         except (TypeError, ValueError):
             return None
 
-    def _ensure_day_bases(self, hours: float | None, starts: float | None, text: float | None) -> None:
+    @staticmethod
+    def _local_midnight(now: datetime | None = None) -> datetime:
+        now = now or dt_util.now()
+        return now.replace(hour=0, minute=0, second=0, microsecond=0)
+
+    async def _async_restore_or_bootstrap(self) -> None:
+        """Load Store for today, else reconstruct bases from recorder since midnight."""
+        today = dt_util.now().date()
+        stored = await self._store.async_load()
+        if stored and stored.get("day") == today.isoformat():
+            self._day = DaySnapshot(
+                day=today,
+                hours_base=stored.get("hours_base"),
+                starts_base=stored.get("starts_base"),
+                text_min=stored.get("text_min"),
+                text_max=stored.get("text_max"),
+            )
+            y = stored.get("yesterday") or {}
+            self.data = OkohaData(
+                hours_yesterday=y.get("hours"),
+                cycles_yesterday=y.get("cycles"),
+                pellets_kg_yesterday=y.get("pellets"),
+                energy_kwh_yesterday=y.get("energy"),
+                dju_yesterday=y.get("dju"),
+                text_min_yesterday=y.get("text_min"),
+                text_max_yesterday=y.get("text_max"),
+                last_reset=self._local_midnight(),
+            )
+            _LOGGER.debug("Restored day snapshot from store: %s", self._day)
+            return
+
+        # New day or first run: bootstrap from recorder so restart mid-day keeps deltas
+        sources = self.source_entities
+        midnight = self._local_midnight()
+        hours_base = await self._async_state_at(
+            sources[CONF_BURNER_HOURS], midnight
+        )
+        starts_base = await self._async_state_at(
+            sources[CONF_BURNER_STARTS], midnight
+        )
+        text_min, text_max = await self._async_extremes_since(
+            sources[CONF_OUTDOOR_TEMP], midnight
+        )
+        # Fallback to live values only if recorder empty (first ever)
+        if hours_base is None:
+            hours_base = self._float_state(sources[CONF_BURNER_HOURS])
+        if starts_base is None:
+            starts_base = self._float_state(sources[CONF_BURNER_STARTS])
+        live_text = self._float_state(sources[CONF_OUTDOOR_TEMP])
+        if text_min is None:
+            text_min = live_text
+        if text_max is None:
+            text_max = live_text
+
+        self._day = DaySnapshot(
+            day=today,
+            hours_base=hours_base,
+            starts_base=starts_base,
+            text_min=text_min,
+            text_max=text_max,
+        )
+        self.data = OkohaData(last_reset=midnight)
+        _LOGGER.info(
+            "Bootstrapped day bases hours=%s starts=%s text=[%s,%s]",
+            hours_base,
+            starts_base,
+            text_min,
+            text_max,
+        )
+
+    async def _async_state_at(self, entity_id: str, when: datetime) -> float | None:
+        """Best-effort entity value at/just before `when` via recorder."""
+        try:
+            from homeassistant.components.recorder import get_instance, history
+        except ImportError:
+            return None
+
+        start = when - timedelta(hours=12)
+        end = when + timedelta(minutes=2)
+
+        def _query() -> Any:
+            return history.get_significant_states(
+                self.hass,
+                start,
+                end,
+                [entity_id],
+                significant_changes_only=False,
+            )
+
+        try:
+            result = await get_instance(self.hass).async_add_executor_job(_query)
+        except Exception:  # noqa: BLE001 — recorder may be unavailable
+            _LOGGER.debug("Recorder state_at failed for %s", entity_id, exc_info=True)
+            return None
+
+        states = (result or {}).get(entity_id) or []
+        chosen = None
+        for st in states:
+            ts = st.last_changed if st.last_changed else st.last_updated
+            if ts is None:
+                continue
+            if dt_util.as_local(ts) <= when:
+                chosen = st
+            else:
+                break
+        if chosen is None and states:
+            # no sample before midnight — use first after
+            chosen = states[0]
+        if chosen is None:
+            return None
+        try:
+            return float(chosen.state)
+        except (TypeError, ValueError):
+            return None
+
+    async def _async_extremes_since(
+        self, entity_id: str, start: datetime
+    ) -> tuple[float | None, float | None]:
+        """Min/max of entity since start (recorder)."""
+        try:
+            from homeassistant.components.recorder import get_instance, history
+        except ImportError:
+            return None, None
+
+        end = dt_util.now()
+
+        def _query() -> Any:
+            return history.get_significant_states(
+                self.hass,
+                start,
+                end,
+                [entity_id],
+                significant_changes_only=False,
+            )
+
+        try:
+            result = await get_instance(self.hass).async_add_executor_job(_query)
+        except Exception:  # noqa: BLE001
+            _LOGGER.debug("Recorder extremes failed for %s", entity_id, exc_info=True)
+            return None, None
+
+        states = (result or {}).get(entity_id) or []
+        values: list[float] = []
+        for st in states:
+            try:
+                values.append(float(st.state))
+            except (TypeError, ValueError):
+                continue
+        if not values:
+            return None, None
+        return min(values), max(values)
+
+    async def _async_persist(self) -> None:
+        payload = {
+            "day": self._day.day.isoformat(),
+            "hours_base": self._day.hours_base,
+            "starts_base": self._day.starts_base,
+            "text_min": self._day.text_min,
+            "text_max": self._day.text_max,
+            "yesterday": {
+                "hours": self.data.hours_yesterday,
+                "cycles": self.data.cycles_yesterday,
+                "pellets": self.data.pellets_kg_yesterday,
+                "energy": self.data.energy_kwh_yesterday,
+                "dju": self.data.dju_yesterday,
+                "text_min": self.data.text_min_yesterday,
+                "text_max": self.data.text_max_yesterday,
+            },
+        }
+        await self._store.async_save(payload)
+
+    def _ensure_day_bases(
+        self, hours: float | None, starts: float | None, text: float | None
+    ) -> None:
         today = dt_util.now().date()
         if self._day.day != today:
-            # Missed midnight listener — soft roll without archiving incomplete day
-            self._day = DaySnapshot(day=today)
+            # Missed midnight listener — soft roll without full archive
+            self._day = DaySnapshot(
+                day=today,
+                hours_base=hours,
+                starts_base=starts,
+                text_min=text,
+                text_max=text,
+            )
+            return
 
         if self._day.hours_base is None and hours is not None:
             self._day.hours_base = hours
         if self._day.starts_base is None and starts is not None:
             self._day.starts_base = starts
         if text is not None:
-            self._day.text_min = text if self._day.text_min is None else min(self._day.text_min, text)
-            self._day.text_max = text if self._day.text_max is None else max(self._day.text_max, text)
+            self._day.text_min = (
+                text if self._day.text_min is None else min(self._day.text_min, text)
+            )
+            self._day.text_max = (
+                text if self._day.text_max is None else max(self._day.text_max, text)
+            )
 
     async def _async_roll_day(self) -> None:
         """Archive today into yesterday and reset bases."""
@@ -213,7 +403,7 @@ class OkohaCoordinator(DataUpdateCoordinator[OkohaData]):
             dju_yesterday=dju,
             text_min_yesterday=self._day.text_min,
             text_max_yesterday=self._day.text_max,
-            last_reset=dt_util.now().replace(hour=0, minute=0, second=0, microsecond=0),
+            last_reset=self._local_midnight(),
         )
 
         today = dt_util.now().date()
@@ -223,6 +413,7 @@ class OkohaCoordinator(DataUpdateCoordinator[OkohaData]):
             starts_base=starts,
         )
         self.data = archived
+        await self._async_persist()
         await self.async_request_refresh()
 
     async def _async_update_data(self) -> OkohaData:
@@ -252,7 +443,7 @@ class OkohaCoordinator(DataUpdateCoordinator[OkohaData]):
         power = useful_power_kw(mod or 0.0, cal[OPT_NOMINAL_KW], cal[OPT_EFFICIENCY])
 
         prev = self.data
-        return OkohaData(
+        data = OkohaData(
             status_text=status_label(code, BOILER_STATUS_MAP),
             status_code=code,
             modulation=mod,
@@ -273,24 +464,17 @@ class OkohaCoordinator(DataUpdateCoordinator[OkohaData]):
             dju_yesterday=prev.dju_yesterday,
             text_min_yesterday=prev.text_min_yesterday,
             text_max_yesterday=prev.text_max_yesterday,
-            last_reset=prev.last_reset
-            or dt_util.now().replace(hour=0, minute=0, second=0, microsecond=0),
+            last_reset=prev.last_reset or self._local_midnight(),
         )
+        # Persist bases periodically (debounced: every update is fine for small payload)
+        self.hass.async_create_task(self._async_persist())
+        return data
 
     async def async_recalculate_today(self) -> None:
-        """Force re-base of today's counters from current absolute values (keep day)."""
-        sources = self.source_entities
-        hours = self._float_state(sources[CONF_BURNER_HOURS])
-        starts = self._float_state(sources[CONF_BURNER_STARTS])
-        text = self._float_state(sources[CONF_OUTDOOR_TEMP])
-        # Re-anchor bases to "now" zeros today's deltas — used after calibration change
-        # For true recalculate of completed days we'd need history; v0.1 resets today only.
-        today = dt_util.now().date()
-        self._day = DaySnapshot(
-            day=today,
-            hours_base=hours,
-            starts_base=starts,
-            text_min=text,
-            text_max=text,
-        )
+        """Rebuild today's bases from recorder since local midnight (ignore store)."""
+        await self._store.async_remove()
+        # Clear day so restore path bootstraps from recorder
+        self._day = DaySnapshot(day=date.min)
+        await self._async_restore_or_bootstrap()
+        await self._async_persist()
         await self.async_request_refresh()

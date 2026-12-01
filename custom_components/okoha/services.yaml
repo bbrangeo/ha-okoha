@@ -1,6 +1,6 @@
 recalculate_today:
   name: Recalculate today
-  description: Re-anchor today's burner counters and Text min/max from current values (zeros today's deltas).
+  description: Rebuild today's burner/Text bases from recorder since local midnight (keeps daily deltas across restarts).
   fields:
     entry_id:
       name: Config entry id
